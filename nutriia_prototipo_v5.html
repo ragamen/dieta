@@ -1,0 +1,1803 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NutriIA v5 — Ingredientes locales, recetas IA y metas por comida</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,system-ui,Arial,sans-serif;background:#f3f7f4;color:#18231d}
+header{background:#173d2b;color:#fff;padding:20px 5vw;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+.logo{font-size:25px;font-weight:800}
+.tag{opacity:.82;font-size:13px}
+header select{background:#1f5140;color:#fff;border:1px solid #2d6b4e;padding:6px 10px;border-radius:8px;font-size:13px}
+main{max-width:1100px;margin:24px auto;padding:0 18px;overflow-x:hidden}
+.hero h1{margin:0 0 6px;font-size:26px}
+.hero p{margin:0 0 14px;color:#627168;max-width:820px;font-size:14px}
+
+.daybar{background:#fff;border-radius:14px;padding:16px 18px;box-shadow:0 4px 18px #183d2b12;margin-bottom:16px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.daybar h2{margin:0;font-size:17px;flex:0 0 auto}
+.daybar .barwrap{flex:1 1 280px;min-width:200px}
+.daybar .bar{height:12px;background:#e7eee9;border-radius:12px;overflow:hidden}
+.daybar .fill{height:100%;border-radius:12px;transition:width .3s}
+.daybar .stats{font-size:13px;color:#5d6a63;flex:1 1 100%}
+.daybar .stats b{color:#23834f}
+
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.card{background:#fff;border-radius:16px;padding:18px;box-shadow:0 4px 18px #183d2b12;margin-bottom:16px;overflow:hidden}
+h2{font-size:18px;margin:0 0 13px}
+h3{font-size:14px;margin:14px 0 8px;color:#3a4a42}
+
+.meals{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.meals .tab{padding:8px 14px;border-radius:20px;background:#edf3ef;font-size:13px;cursor:pointer;border:1px solid transparent;user-select:none}
+.meals .tab.active{background:#23834f;color:#fff;font-weight:700}
+.meals .tab .badge{display:inline-block;background:#fff;color:#23834f;border-radius:10px;padding:0 6px;font-size:11px;margin-left:6px;font-weight:700}
+.meals .tab.add{background:transparent;border:1px dashed #b8c6be;color:#627168}
+
+.food{display:grid;grid-template-columns:1fr 78px 30px;gap:7px;align-items:center;margin:6px 0}
+.food input{width:78px;padding:7px;border:1px solid #d4dfd8;border-radius:8px;font-size:13px}
+.food button{border:0;background:#edf3ef;border-radius:8px;height:30px;cursor:pointer;font-size:15px;color:#718078}
+.food label{font-size:13px}
+
+.food-group{margin-bottom:6px}
+.food-group summary{cursor:pointer;font-weight:700;font-size:13px;color:#3a4a42;padding:6px 0;user-select:none;list-style:none;display:flex;align-items:center;gap:6px}
+.food-group summary::before{content:"▸";font-size:11px;transition:transform .2s;display:inline-block}
+.food-group[open] summary::before{transform:rotate(90deg)}
+.food-group summary .fgcount{font-weight:400;font-size:11px;color:#9aa8a0}
+
+.analyze{margin-top:11px;width:100%;padding:12px;border:0;border-radius:11px;background:#23834f;color:#fff;font-size:15px;font-weight:700;cursor:pointer}
+.analyze:hover{background:#1f7344}
+.subbtn{margin-top:10px;padding:9px;border:0;border-radius:9px;background:#2d6b4e;color:#fff;font-weight:700;cursor:pointer;font-size:13px;width:100%}
+
+.row{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+.select{padding:9px;border:1px solid #d4dfd8;border-radius:9px;background:white;width:100%;font-size:13px}
+
+.section{margin-top:16px;padding-top:14px;border-top:1px solid #e6ece8}
+.section-collapse{border-top:1px solid #e6ece8;margin-top:12px}
+.section-collapse summary{cursor:pointer;font-weight:700;font-size:15px;padding:10px 0;user-select:none;color:#18231d;list-style:none;display:flex;align-items:center;gap:8px}
+.section-collapse summary::before{content:"▸";font-size:12px;transition:transform .2s;display:inline-block;color:#23834f}
+.section-collapse[open] summary::before{transform:rotate(90deg)}
+
+.metric{margin:9px 0}
+.metric-top{display:flex;justify-content:space-between;gap:8px;font-size:12.5px}
+.bar{height:7px;background:#e7eee9;border-radius:7px;overflow:hidden;margin-top:4px}
+.fill{height:100%;border-radius:7px;transition:width .3s}
+.fill.ok{background:#29965d}
+.fill.warn{background:#d69b2d}
+.fill.low{background:#c96b58}
+.fill.over{background:#b04a4a}
+
+.score{font-size:40px;font-weight:800;color:#23834f}
+.score.warn{color:#d69b2d}
+.score.over{color:#b04a4a}
+
+.badges{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.badge{padding:6px 10px;border-radius:8px;font-size:11.5px;line-height:1.3;white-space:nowrap}
+.badge.ok{background:#eef7f0;color:#1f6a40}
+.badge.warn{background:#fbf3df;color:#8a6a16}
+.badge.low{background:#fbeae7;color:#8a3d33}
+.badge.over{background:#fbe8e6;color:#7a2c2c}
+
+.ai{margin-top:15px;background:#173d2b;color:#fff;border-radius:14px;padding:15px;line-height:1.5}
+.suggestion{background:#f5f8f6;color:#16231d;padding:10px;border-radius:9px;margin-top:7px;font-size:13px}
+.suggestion b{color:#23834f}
+.suggestion.over b{color:#b04a4a}
+.notice{font-size:11.5px;color:#718078;margin-top:10px}
+.nodata{color:#718078;font-size:12.5px;padding:8px 0}
+
+.meallist{margin-top:10px}
+.mealitem{display:flex;justify-content:space-between;align-items:center;padding:9px 11px;background:#f5f8f6;border-radius:9px;margin-bottom:6px;font-size:13px}
+.mealitem .name{font-weight:600}
+.mealitem .kcal{color:#627168;font-size:12px}
+.mealitem button{background:transparent;border:0;color:#b04a4a;cursor:pointer;font-size:13px}
+#pantrylist label:hover{background:#f5f8f6;border-radius:5px}
+
+.searchwrap{position:relative;margin-bottom:10px}
+.searchwrap input{width:100%;padding:10px 12px;border:1px solid #d4dfd8;border-radius:9px;font-size:14px}
+.autocomplete{position:absolute;top:42px;left:0;right:0;background:#fff;border:1px solid #d4dfd8;border-radius:0 0 9px 9px;box-shadow:0 6px 18px #183d2b22;z-index:20;max-height:260px;overflow:auto}
+.acitem{padding:9px 12px;cursor:pointer;font-size:13px;border-bottom:1px solid #eef3ef}
+.acitem:hover,.acitem.sel{background:#eef7f0}
+.acitem .acsrc{font-size:10.5px;color:#9aa8a0;float:right}
+.acitem.addnew{color:#23834f;font-weight:700}
+
+.ingredientform{display:grid;grid-template-columns:1fr repeat(11,52px) 28px;gap:4px;align-items:center;margin-top:8px}
+.ingredientform input{width:100%;padding:6px;border:1px solid #d4dfd8;border-radius:7px;font-size:11.5px}
+.ingredientform .nmbig{min-width:110px}
+.legend{display:grid;grid-template-columns:1fr repeat(11,52px) 28px;gap:4px;font-size:10.5px;color:#627168;margin-top:10px;padding-top:6px;border-top:1px solid #e6ece8}
+.legend .nm{font-size:11px;font-weight:700;color:#3a4a42}
+.customrow{display:grid;grid-template-columns:1fr repeat(11,52px) 28px;gap:4px;align-items:center;margin:5px 0;font-size:11.5px}
+.customrow .nm{font-size:12.5px;font-weight:600;color:#18231d}
+.customrow button{border:0;background:#fbe8e6;color:#b04a4a;border-radius:7px;height:26px;cursor:pointer;font-size:14px}
+
+.recipe-carousel{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:16px;padding:8px 0 16px;scrollbar-width:thin;scrollbar-color:#cde6d5 transparent}
+.recipe-carousel::-webkit-scrollbar{height:8px}
+.recipe-carousel::-webkit-scrollbar-thumb{background:#cde6d5;border-radius:4px}
+.recipe-carousel > .recipeitem{flex:0 0 calc(100% - 24px);scroll-snap-align:start;margin-bottom:0}
+@media(min-width:600px){.recipe-carousel > .recipeitem{flex:0 0 300px}}
+.recipelist{margin-top:8px}
+.recipeitem{background:#f5f8f6;border-radius:16px;padding:0;margin-bottom:16px;overflow:hidden}
+.recipeitem .rcontent{padding:16px}
+.recipeitem .rhead{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap}
+.recipeitem .rname{font-weight:800;font-size:15px;color:#18231d;flex:1}
+.recipeitem .rkcal{font-size:12px;color:#627168}
+.recipeitem .ring{font-size:12px;color:#3a4a42;margin-top:6px;line-height:1.4}
+.recipeitem .rsteps{font-size:12px;color:#5d6a63;margin-top:8px;line-height:1.5;white-space:pre-line}
+.recipeitem .raction{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+.recipeitem .raction button{padding:7px 10px;border:0;border-radius:8px;background:#23834f;color:#fff;font-size:12px;font-weight:700;cursor:pointer;transition:transform .2s, background .2s}
+.recipeitem .raction button:hover{background:#1f7344;transform:translateY(-1px)}
+.recipeitem .raction button.dl{background:transparent;color:#b04a4a;border:1px solid #ecc9c6}
+.recipeitem .rscore{display:inline-block;background:#eef7f0;color:#1f6a40;border-radius:8px;padding:3px 8px;font-size:11.5px;font-weight:700;margin-top:4px}
+.recipeitem .rfrac{display:inline-block;background:rgba(255,255,255,0.85);backdrop-filter:blur(4px);color:#18231d;border-radius:8px;padding:4px 8px;font-size:11px;font-weight:800;position:absolute;top:12px;right:12px;box-shadow:0 4px 12px rgba(0,0,0,0.06)}
+.recipeitem.suggested{background:#fff;border:0;box-shadow:0 8px 24px rgba(24,61,43,0.06);transition:transform .3s,box-shadow .3s;position:relative}
+.recipeitem.suggested:hover{transform:translateY(-4px);box-shadow:0 12px 32px rgba(24,61,43,0.1)}
+.recipeitem.suggested .rscore{background:#fbf3df;color:#8a6a16}
+.rvisual{height:120px;width:100%;display:flex;align-items:center;justify-content:center;font-size:48px;position:relative;border-bottom:1px solid #e6ece8;overflow:hidden;gap:10px}
+
+.rdetailwrap{margin-top:8px;border-top:1px solid #e6ece8;padding-top:8px}
+.rdetailtitle{font-size:11px;font-weight:700;color:#3a4a42;margin:6px 0 3px}
+.rdetailrow{display:flex;flex-wrap:wrap;gap:4px}
+.rdetail{font-size:10.5px;padding:3px 6px;border-radius:6px;background:#f5f8f6;line-height:1.4;white-space:nowrap}
+.rdetail b{font-weight:700}
+.rdetail i{font-style:normal;opacity:.6;font-size:9.5px}
+.rdetail.ok{background:#eef7f0;color:#1f6a40}
+.rdetail.warn{background:#fbf3df;color:#8a6a16}
+.rmetbar{height:8px;background:#e7eee9;border-radius:7px;overflow:hidden;margin-top:8px}
+.rmetfill{height:100%;background:#29965d;border-radius:7px;transition:width .3s}
+.rmettxt{font-size:11.5px;color:#3a4a42;margin-top:4px}
+.rmettxt .ok{color:#1f6a40}
+.rmettxt .warn{color:#8a6a16}
+.rdetail.chrono{border:1px solid #b8d8c8;box-shadow:0 0 0 1px #b8d8c8}
+.rchrono{font-size:11px;color:#23834f;background:#eef7f0;border-radius:7px;padding:6px 9px;margin-top:6px;line-height:1.4}
+
+.modal{position:fixed;inset:0;background:rgba(20,30,25,.45);display:none;align-items:center;justify-content:center;z-index:1000}
+.modal.open{display:flex}
+.modalbox{background:#fff;border-radius:14px;padding:20px;max-width:380px;width:90%;box-shadow:0 8px 30px #183d2b22}
+.modalbox h3{margin:0 0 12px;font-size:15px;color:#18231d}
+.modalbox input,.modalbox select{width:100%;padding:10px;border:1px solid #d4dfd8;border-radius:9px;font-size:14px;margin-bottom:8px}
+.modalrow{display:flex;gap:8px;justify-content:flex-end}
+.modalrow button{padding:9px 16px;border:0;border-radius:9px;font-weight:700;cursor:pointer;font-size:13px}
+.modalrow .cancel{background:#edf3ef;color:#5d6a63}
+.modalrow .ok{background:#23834f;color:#fff}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#173d2b;color:#fff;padding:11px 18px;border-radius:10px;font-size:13px;box-shadow:0 4px 18px #183d2b44;opacity:0;transition:opacity .3s,bottom .3s;pointer-events:none;z-index:1100;max-width:90vw;text-align:center}
+.toast.show{opacity:1;bottom:30px}
+.loading{display:inline-block;width:14px;height:14px;border:2px solid #cde6d5;border-top-color:#23834f;border-radius:50%;animation:spin .8s linear infinite;vertical-align:middle;margin-right:6px}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+@media(max-width:850px){
+  .grid{grid-template-columns:1fr}
+  .row{grid-template-columns:1fr}
+  .daybar{flex-direction:column;align-items:flex-start}
+  .ingredientform,.legend,.customrow{grid-template-columns:1fr 52px 28px}
+  .ingredientform,.legend,.customrow{grid-template-columns:1fr 52px 28px}
+  .rvisual{height:90px;font-size:36px}
+  .recipeitem .rname{font-size:14px}
+  header{padding:14px 4vw}
+  .hero h1{font-size:22px}
+  main{padding:0 12px}
+  .card{padding:14px}
+  .badges{gap:4px}
+  .badge{font-size:10.5px;padding:5px 8px}
+}
+
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">NutriIA</div>
+  <div class="tag">Ingredientes locales · recetas IA · metas por comida</div>
+  <div style="display:flex;align-items:center;gap:15px">
+    <button onclick="openProfileModal()" style="background:#1f5e3f;color:#fff;border:none;padding:6px 12px;border-radius:6px;cursor:pointer;font-weight:700">👤 Mi Perfil</button>
+    <div>
+      <label style="font-size:11px;opacity:.7;display:block;margin-bottom:3px">Región</label>
+      <select id="regionSel" onchange="changeRegion(this.value)"></select>
+      <span id="geoBadge" style="display:none;font-size:10.5px;background:#2d6b4e;padding:2px 7px;border-radius:8px;margin-left:6px">auto</span>
+    </div>
+  </div>
+</header>
+<main>
+<section class="hero">
+<h1>Tus ingredientes locales, recetas con IA, mínimo necesario por comida.</h1>
+<p>NutriIA adapta la base de ingredientes a tu región, sugiere recetas que cubren lo mínimo de cada ingesta (Desayuno 25% · Almuerzo 40% · Cena 35%) y evalúa si las ingestas sugeridas cumplen los objetivos del día. Todo persiste en SQLite.</p>
+</section>
+
+<div class="daybar">
+  <h2>📅 Hoy</h2>
+  <div class="barwrap"><div class="bar"><div class="fill" id="dayfill" style="width:0%;background:#29965d"></div></div></div>
+  <div class="stats" id="daystats">Aún no has registrado comidas.</div>
+</div>
+
+<div class="grid">
+<section>
+  <div class="card">
+    <h2>🍽️ Comidas del día</h2>
+    <div class="meallist" id="meallist"><div class="notice">Todavía sin comidas. Arma o sugiere una receta y agrégala.</div></div>
+  </div>
+
+  <div class="card">
+    <h2>🔍 Buscar ingrediente</h2>
+    <div class="searchwrap">
+      <input id="searchBox" type="text" placeholder="Escribe: espinaca, dátiles, quinoa…" oninput="onSearchInput(this.value)" onkeydown="onSearchKey(event)" autocomplete="off">
+      <div class="autocomplete" id="autocomplete" style="display:none"></div>
+    </div>
+    <div class="notice" id="searchHint">Escribe para buscar en la base local. Si no aparece, puedes buscarlo en Open Food Facts (internet) o agregarlo a mano abajo.</div>
+  </div>
+
+  <div class="card">
+    <h2>🥗 Construir comida</h2>
+    <div class="meals" id="meals"></div>
+    <div id="foods"></div>
+    <div class="row">
+      <div><small>Objetivo del día</small><select id="goal" class="select"><option>Salud sistémica</option><option>Salud ocular</option><option>Mantenimiento muscular</option><option>Salud cardiovascular</option></select></div>
+      <div><small>Saciedad deseada</small><select id="sat" class="select"><option>Normal</option><option>Alta</option><option>Ligera</option></select></div>
+    </div>
+    <div class="row" style="margin-top:6px;gap:6px">
+      <button class="analyze" onclick="analyze()" style="flex:1">Analizar comida</button>
+      <button class="analyze" onclick="autoBalanceMeal()" style="flex:1;background:#31845f" title="Ajusta las cantidades de los ingredientes actuales para cumplir las metas de la comida">⚖️ Auto-equilibrar</button>
+    </div>
+    <button class="analyze" style="background:#2d6b4e;margin-top:6px" onclick="addMeal()">➕ Agregar al día</button>
+    <button class="analyze" style="background:#1f5e3f;margin-top:6px" onclick="saveCurrentAsRecipe()">💾 Guardar como receta</button>
+  </div>
+
+  <div class="card">
+    <h2>🥕 Mis ingredientes</h2>
+    <div class="notice">Base inicial + ingredientes típicos de tu región + los que agregues. Se guardan en SQLite.</div>
+    <div id="customlist"></div>
+    <h3>Agregar nuevo ingrediente (manual)</h3>
+    <div class="ingredientform">
+      <input id="newName" placeholder="Nombre" class="nmbig">
+      <input id="new_e" type="number" placeholder="kcal" title="kcal/100g">
+      <input id="new_p" type="number" placeholder="prot" title="proteína g/100g">
+      <input id="new_c" type="number" placeholder="carb" title="carbohidratos g/100g">
+      <input id="new_f" type="number" placeholder="fib" title="fibra g/100g">
+      <input id="new_ca" type="number" placeholder="Ca" title="calcio mg/100g">
+      <input id="new_fe" type="number" placeholder="Fe" title="hierro mg/100g">
+      <input id="new_mg" type="number" placeholder="Mg" title="magnesio mg/100g">
+      <input id="new_k" type="number" placeholder="K" title="potasio mg/100g">
+      <input id="new_zn" type="number" placeholder="Zn" title="zinc mg/100g">
+      <input id="new_na" type="number" placeholder="Na" title="sodio mg/100g">
+      <input id="new_vc" type="number" placeholder="vitC" title="vit. C mg/100g">
+      <span></span>
+    </div>
+    <div class="legend">
+      <span class="nm">Por 100 g:</span>
+      <span>E</span><span>Prot</span><span>Carb</span><span>Fibra</span><span>Ca</span><span>Fe</span><span>Mg</span><span>K</span><span>Zn</span><span>Na</span><span>VitC</span><span></span>
+    </div>
+    <button class="subbtn" onclick="addCustomFood()">＋ Agregar ingrediente</button>
+    <div class="row" style="margin-top:8px">
+      <button class="subbtn" style="background:#1f5e3f" onclick="exportSQLite()">⬇ Exportar .sqlite</button>
+      <label class="subbtn" style="background:#1f5e3f;text-align:center;cursor:pointer">⬆ Importar .sqlite<input type="file" accept=".sqlite,.db,application/x-sqlite3" style="display:none" onchange="importSQLite(this.files[0])"></label>
+    </div>
+    <div class="notice">La base es SQLite real (via sql.js/WASM, persistida en IndexedDB). El esquema es portable a Flutter (sqflite).</div>
+  </div>
+
+  <div class="card">
+    <h2>⚖️ Saciedad estimada de esta comida</h2>
+    <div id="satiety"><small>Analiza la comida para estimar si el volumen y la composición podrían resultar saciantes.</small></div>
+  </div>
+</section>
+
+<section>
+  <div class="card">
+    <h2>📊 Resultado de esta comida</h2>
+    <div class="score" id="score">—</div>
+    <div id="summary"><small>Agrega alimentos y pulsa "Analizar esta comida".</small></div>
+    <div class="section"><h2>🎯 Meta de esta comida</h2><div id="mealgoal"></div></div>
+    <div class="section"><h2>⚡ Energía y macronutrientes</h2><div id="macros"></div></div>
+    <div class="section"><h2>🧂 Minerales</h2><div id="minerals"></div></div>
+    <div class="section"><h2>🧬 Aminoácidos esenciales</h2><div id="amino"></div></div>
+    <div class="section"><h2>🌿 Marcadores clave</h2><div id="markers"></div></div>
+    <div class="ai" id="ai">🤖 <b>NutriIA</b><br>La recomendación final debe considerar energía, proteína, fibra, minerales, diversidad, saciedad y el objetivo elegido.</div>
+  </div>
+
+  <div class="card">
+    <h2>📋 Balance del día</h2>
+    <div id="daybalance"><small>Aún sin comidas registradas.</small></div>
+    <div class="section"><h2>🤖 Prioridades para la siguiente comida</h2><div id="dayai"><small>Registra comidas para que NutriIA proponga qué priorizar.</small></div></div>
+  </div>
+
+  <div class="card">
+    <h2>🥫 Mi alacena</h2>
+    <div class="notice">Marca qué ingredientes tienes disponibles. Las recetas sugeridas usarán solo estos.</div>
+    <div id="pantrylist" style="max-height:280px;overflow:auto;border:1px solid #e6ece8;border-radius:9px;padding:8px"></div>
+    <div class="row" style="margin-top:8px">
+      <button class="subbtn" style="background:#5d6a63" onclick="pantrySelectAll(true)">Marcar todo</button>
+      <button class="subbtn" style="background:#5d6a63" onclick="pantrySelectAll(false)">Desmarcar todo</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>🍲 Recetas</h2>
+    <div class="notice">Sugerencias con IA local a partir de tu alacena, orientadas a la fracción mínima de cada comida.</div>
+    <div class="row" style="margin-bottom:8px">
+      <button class="subbtn" onclick="suggestRecipes()">🤖 Sugerir para <span id="activeSlotName">Desayuno</span></button>
+      <button class="subbtn" style="background:#1f5e3f" onclick="suggestFullDay()">📅 Menú del día completo</button>
+    </div>
+    <div id="suggested"></div>
+    <h3>Recetas guardadas</h3>
+    <div id="savedrecipes"><div class="nodata">Aún no has guardado recetas.</div></div>
+  </div>
+</section>
+</div>
+</main>
+
+<div class="modal" id="namemodal">
+  <div class="modalbox">
+    <h3 id="namemodaltitle">Nombre:</h3>
+    <input id="namemodalinput" type="text" onkeydown="if(event.key==='Enter')closeNameDialog(true)">
+    <div class="modalrow">
+      <button class="cancel" onclick="closeNameDialog(false)">Cancelar</button>
+      <button class="ok" onclick="closeNameDialog(true)">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="profilemodal">
+  <div class="modalbox">
+    <h3 style="margin:0 0 12px 0;color:#1f5e3f">👤 Mi Perfil</h3>
+    <p style="font-size:12px;color:#5d6a63;margin-bottom:12px">Calcula tus requerimientos diarios exactos.</p>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px">
+      <div><label style="font-size:11px;display:block">Edad</label><input type="number" id="prof_age" value="30" style="width:100%"></div>
+      <div><label style="font-size:11px;display:block">Sexo</label><select id="prof_gender" style="width:100%"><option value="M">Hombre</option><option value="F">Mujer</option></select></div>
+      <div><label style="font-size:11px;display:block">Peso (kg)</label><input type="number" id="prof_weight" value="70" style="width:100%"></div>
+      <div><label style="font-size:11px;display:block">Altura (cm)</label><input type="number" id="prof_height" value="170" style="width:100%"></div>
+    </div>
+    <div style="margin-bottom:8px">
+      <label style="font-size:11px;display:block">Actividad Física</label>
+      <select id="prof_activity" style="width:100%"><option>Sedentario</option><option>Ligero</option><option>Moderado</option><option>Muy Activo</option></select>
+    </div>
+    <div style="margin-bottom:8px">
+      <label style="font-size:11px;display:block">Meta de Peso</label>
+      <select id="prof_goal" style="width:100%"><option>Mantener</option><option>Perder</option><option>Ganar</option></select>
+    </div>
+    <div style="margin-bottom:16px">
+      <label style="font-size:11px;display:block">Estado de Salud</label>
+      <select id="prof_health" style="width:100%"><option>General / Sano</option><option>Hipertensión</option><option>Diabetes</option></select>
+    </div>
+    <div class="modalrow">
+      <button class="cancel" onclick="document.getElementById('profilemodal').classList.remove('open')">Cancelar</button>
+      <button class="ok" onclick="saveProfile()">Guardar Perfil</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<!-- Inicializar globals vacíos para evitar TypeError en destructuración -->
+<script>window.NutriConfig = {}; window.NutriAnalyzer = {}; window.NutriRecipes = {}; window.NutriDB = {}; window.baseFoods = []; window.regionalFoods = {}; window.countryToRegion = {};</script>
+
+<!-- Módulos: orden importa (data → db → core → ui). Sin defer porque están al final del body. -->
+<script>
+
+/* --- src/data/config.js --- */
+/* === Constantes nutricionales y objetivos ===
+   Exportado como window.NutriConfig para uso en el navegador (sin bundler).
+   En Flutter, estos valores irían en una clase Dart. */
+;(function(){
+
+const NUT_KEYS = ["e","p","c","f","ca","fe","mg","k","zn","na","leu","lys","thr","trp","val","ile","met","phe","hist","lut","zea","vc"];
+const FOOD_FIELDS = ["name","e","p","c","f","ca","fe","mg","k","zn","na","vc"];
+const AA_KEYS = ["leu","lys","thr","trp","val","ile","met","phe","hist","lut","zea"];
+
+const aa = {leu:"Leucina",lys:"Lisina",thr:"Treonina",trp:"Triptófano",val:"Valina",ile:"Isoleucina",met:"Metionina",phe:"Fenilalanina",hist:"Histidina"};
+const aaTargets = {leu:2500,lys:2000,thr:1000,trp:300,val:1300,ile:950,met:650,phe:1250,hist:600};
+
+let dailyTargets = {e:1800,p:75,f:25,c:230,ca:1000,fe:14,mg:380,k:3500,zn:10,na:2300,lut:10,zea:2,vc:90};
+
+/* Fracción por comida: Desayuno 25%, Almuerzo 40%, Cena 35% */
+const slotFractions = [0.25, 0.40, 0.35];
+let mealSlotTargets = slotFractions.map(f => {
+  let t = {};
+  for (let k in dailyTargets) t[k] = dailyTargets[k] * f;
+  return t;
+});
+
+const goalPresets = {
+  "Salud sistémica": {weight: {lut:1,zea:1,vc:1,ca:1,fe:1,mg:1,k:1,zn:1,f:1.2}},
+  "Salud ocular": {weight: {lut:1.8,zea:1.8,vc:1.2,f:1,ca:.8,fe:.8,mg:.8,k:.8,zn:.8}},
+  "Mantenimiento muscular": {weight: {p:1.6,leu:1.4,lys:1.2,thr:1.1,k:1.1,zn:1.1,f:.9,lut:.7,zea:.7,vc:.7,ca:.7,fe:.8,mg:.8}},
+  "Salud cardiovascular": {weight: {f:1.4,k:1.4,na:.7,fe:.9,mg:1.2,ca:.9,lut:.8,zea:.8,vc:1,zn:.8,p:.9,e:.95}}
+};
+
+const LIMIT_NUTRIENTS = new Set(["na"]);
+const NO_LIMIT_NUTRIENTS = new Set(["vc", "f", "p", "lut", "zea", "k", "mg", "leu", "lys", "thr", "trp", "val", "ile", "met", "phe", "hist"]);
+
+const NUT_TYPES = {};
+NUT_KEYS.forEach(k => NUT_TYPES[k] = "REAL");
+
+const NUT_UNITS = {e:"kcal",p:"g",f:"g",c:"g",ca:"mg",fe:"mg",mg:"mg",k:"mg",zn:"mg",na:"mg",lut:"mg",zea:"mg",vc:"mg"};
+
+/* Cronio-aminoácidos: aminoácidos priorizados según el momento del día */
+const chronoAA = {
+  0: {boost: {leu:1.3, ile:1.3, val:1.2, phe:1.3, lys:1.2}, reason: "mañana: energía y alerta (BCAAs, fenilalanina→dopamina, lisina→carnitina)"},
+  1: {boost: {}, reason: "mediodía: equilibrado, sin boost especial"},
+  2: {boost: {trp:1.5, hist:1.4, thr:1.2}, reason: "noche: triptófano→melatonina, histidina→histamina, treonina→reparación"}
+};
+
+/* Función para actualizar metas dinámicas según perfil de usuario */
+function updateProfile(p) {
+  if (!p) return;
+  // BMR: Mifflin-St Jeor
+  let bmr = (10 * (p.weight || 70)) + (6.25 * (p.height || 170)) - (5 * (p.age || 30)) + (p.gender === 'M' ? 5 : -161);
+  
+  // Actividad
+  let acts = { "Sedentario": 1.2, "Ligero": 1.375, "Moderado": 1.55, "Muy Activo": 1.725 };
+  let tdee = bmr * (acts[p.activity] || 1.375);
+  
+  // Ajuste por meta de peso
+  let adj = p.weightGoal === 'Perder' ? 0.85 : p.weightGoal === 'Ganar' ? 1.15 : 1.0;
+  dailyTargets.e = Math.round(tdee * adj);
+  
+  // Proteína
+  let pFactor = (p.weightGoal === 'Perder' || p.weightGoal === 'Ganar') ? 2.0 : 1.6;
+  dailyTargets.p = Math.round((p.weight || 70) * pFactor);
+  
+  // Estado de Salud (Ajustes)
+  if (p.health === "Hipertensión") {
+    dailyTargets.na = 1500; // Limitar sodio
+    dailyTargets.k = 4000;  // Subir potasio
+  } else {
+    dailyTargets.na = 2300;
+    dailyTargets.k = 3500;
+  }
+  
+  if (p.health === "Diabetes") {
+    dailyTargets.f = Math.round((dailyTargets.e / 1000) * 18); // Más fibra
+    let calFats = dailyTargets.e * 0.35; // Más grasas saludables
+    dailyTargets.f = calFats / 9; // Grasa en gramos (sobreescribe fibra temporal, correccion abajo)
+    dailyTargets.f = 35; // Hardcode recomendado alto en fibra
+    let fatGrams = (dailyTargets.e * 0.35) / 9;
+    dailyTargets.c = (dailyTargets.e - (dailyTargets.p * 4) - (fatGrams * 9)) / 4;
+  } else {
+    // Macros estándar
+    let fatGrams = (dailyTargets.e * 0.25) / 9;
+    dailyTargets.c = (dailyTargets.e - (dailyTargets.p * 4) - (fatGrams * 9)) / 4;
+  }
+  
+  // Recalcular slots
+  slotFractions.forEach((f, i) => {
+    for (let k in dailyTargets) mealSlotTargets[i][k] = dailyTargets[k] * f;
+  });
+}
+
+window.NutriConfig = {NUT_KEYS,FOOD_FIELDS,AA_KEYS,aa,aaTargets,dailyTargets,slotFractions,mealSlotTargets,goalPresets,LIMIT_NUTRIENTS,NO_LIMIT_NUTRIENTS,NUT_TYPES,NUT_UNITS,chronoAA,updateProfile};
+})();
+
+/* --- src/data/foods.js --- */
+/* === Base nutricional demostrativa por 100 g ===
+   En Flutter, esta data iría en una tabla de la DB o un JSON asset. */
+;(function(){
+const baseFoods = [
+{name:"Acelga",e:19,p:1.8,c:3.7,f:1.6,ca:51,fe:1.8,mg:81,k:379,zn:.36,na:213,leu:185,lys:80,thr:60,trp:30,val:85,ile:70,met:35,phe:65,hist:30,lut:3.9,zea:.2,vc:30},
+{name:"Pimentón amarillo",e:27,p:1,c:6.3,f:1.4,ca:7,fe:.4,mg:12,k:212,zn:.25,na:2,leu:70,lys:40,thr:35,trp:10,val:45,ile:35,met:15,phe:35,hist:15,lut:.3,zea:.7,vc:90},
+{name:"Huevo",e:143,p:12.6,c:1.1,f:0,ca:56,fe:1.8,mg:12,k:138,zn:1.3,na:142,leu:1000,lys:900,thr:500,trp:170,val:680,ile:550,met:390,phe:550,hist:290,lut:.5,zea:.5,vc:0},
+{name:"Aguacate",e:160,p:2,c:8.5,f:6.7,ca:12,fe:.6,mg:29,k:485,zn:.64,na:7,leu:143,lys:147,thr:77,trp:25,val:108,ile:78,met:35,phe:82,hist:52,lut:.3,zea:.03,vc:10},
+{name:"Espinaca",e:23,p:2.9,c:3.6,f:2.2,ca:99,fe:2.7,mg:79,k:558,zn:.53,na:79,leu:160,lys:120,thr:90,trp:30,val:110,ile:90,met:35,phe:85,hist:35,lut:12,zea:.4,vc:28},
+{name:"Tomate",e:18,p:.9,c:3.9,f:1.5,ca:10,fe:.3,mg:11,k:237,zn:.17,na:5,leu:50,lys:25,thr:30,trp:8,val:35,ile:30,met:10,phe:25,hist:12,lut:.1,zea:.1,vc:14},
+{name:"Pollo",e:165,p:31,c:0,f:0,ca:15,fe:1,mg:29,k:256,zn:1,na:74,leu:2500,lys:2700,thr:1300,trp:400,val:1600,ile:1300,met:800,phe:1200,hist:700,lut:0,zea:0,vc:0},
+{name:"Arroz cocido",e:130,p:2.7,c:28,f:.4,ca:10,fe:.2,mg:12,k:35,zn:.5,na:1,leu:100,lys:55,thr:55,trp:20,val:90,ile:70,met:35,phe:80,hist:30,lut:0,zea:0,vc:0},
+{name:"Ajo",e:149,p:6.4,c:33,f:2.1,ca:181,fe:1.7,mg:25,k:401,zn:1.2,na:17,leu:300,lys:300,thr:150,trp:50,val:200,ile:150,met:70,phe:150,hist:60,lut:0,zea:0,vc:31},
+{name:"Cebolla",e:40,p:1.1,c:9.3,f:1.7,ca:23,fe:.2,mg:10,k:146,zn:.17,na:4,leu:50,lys:40,thr:35,trp:10,val:35,ile:30,met:10,phe:25,hist:12,lut:.02,zea:.01,vc:7.4},
+{name:"Lentejas cocidas",e:116,p:9,c:20,f:7.9,ca:19,fe:3.3,mg:36,k:369,zn:1.3,na:2,leu:630,lys:630,thr:330,trp:90,val:430,ile:380,met:120,phe:430,hist:200,lut:0,zea:0,vc:2},
+{name:"Yogur natural",e:59,p:10,c:3.6,f:0,ca:121,fe:.1,mg:11,k:155,zn:.6,na:46,leu:1000,lys:900,thr:500,trp:140,val:650,ile:550,met:280,phe:550,hist:230,lut:0,zea:0,vc:1},
+{name:"Banano",e:89,p:1.1,c:22.8,f:2.6,ca:5,fe:.3,mg:27,k:358,zn:.2,na:1,leu:68,lys:60,thr:38,trp:10,val:50,ile:40,met:12,phe:48,hist:30,lut:0.2,zea:0,vc:8.7},
+{name:"Naranja",e:47,p:.9,c:11.8,f:2.4,ca:40,fe:.1,mg:10,k:181,zn:.07,na:0,leu:30,lys:30,thr:20,trp:8,val:25,ile:20,met:12,phe:25,hist:12,lut:.1,zea:.05,vc:53},
+{name:"Salmón",e:208,p:20,c:0,f:0,ca:9,fe:.3,mg:27,k:363,zn:.6,na:59,leu:1700,lys:1900,thr:900,trp:250,val:1100,ile:900,met:600,phe:850,hist:500,lut:0,zea:0,vc:0}
+];
+
+window.baseFoods = baseFoods;
+})();
+
+/* --- src/data/regions.js --- */
+/* === Perfiles regionales (ingredientes típicos por país) ===
+   En Flutter, esto puede ser un JSON asset cargado por región. */
+;(function(){
+const regionalFoods = {
+"Venezuela":[
+{name:"Auyama",e:34,p:1,c:8,f:1.5,ca:21,fe:.8,mg:12,k:340,zn:.2,na:1,leu:50,lys:40,thr:30,trp:10,val:40,ile:30,met:12,phe:30,hist:12,lut:1,zea:.5,vc:20},
+{name:"Caraota negra",e:130,p:8.7,c:23,f:8.4,ca:55,fe:2.9,mg:70,k:355,zn:1.2,na:5,leu:550,lys:560,thr:300,trp:80,val:380,ile:330,met:110,phe:380,hist:180,lut:0,zea:0,vc:2},
+{name:"Yuca",e:160,p:1.4,c:38,f:1.8,ca:16,fe:.3,mg:21,k:271,zn:.3,na:14,leu:40,lys:30,thr:20,trp:8,val:30,ile:25,met:10,phe:25,hist:10,lut:0,zea:0,vc:21},
+{name:"Plátano maduro",e:122,p:1.3,c:32,f:1.7,ca:3,fe:.4,mg:28,k:499,zn:.1,na:2,leu:50,lys:40,thr:25,trp:8,val:35,ile:28,met:12,phe:35,hist:15,lut:.3,zea:0,vc:18},
+{name:"Queso blanco",e:380,p:18,c:3,f:0,ca:560,fe:.5,mg:20,k:80,zn:2.5,na:580,leu:1400,lys:1300,thr:700,trp:200,val:900,ile:800,met:400,phe:900,hist:400,lut:0,zea:0,vc:0},
+{name:"Mango",e:60,p:.8,c:15,f:1.6,ca:11,fe:.2,mg:10,k:168,zn:.1,na:1,leu:40,lys:35,thr:25,trp:8,val:30,ile:25,met:10,phe:25,hist:12,lut:0,zea:.3,vc:36},
+{name:"Papelón",e:312,p:.5,c:80,f:0,ca:60,fe:3,mg:20,k:300,zn:.5,na:20,leu:0,lys:0,thr:0,trp:0,val:0,ile:0,met:0,phe:0,hist:0,lut:0,zea:0,vc:0},
+{name:"Ají dulce",e:31,p:1,c:7,f:1.5,ca:10,fe:.4,mg:11,k:210,zn:.2,na:2,leu:40,lys:30,thr:25,trp:8,val:30,ile:25,met:10,phe:25,hist:12,lut:.2,zea:.4,vc:80},
+{name:"Cilantro",e:23,p:2.1,c:3.7,f:2.8,ca:67,fe:1.8,mg:26,k:521,zn:.5,na:46,leu:80,lys:70,thr:50,trp:15,val:60,ile:50,met:20,phe:50,hist:25,lut:0,zea:0,vc:27}
+],
+"México":[
+{name:"Frijoles negros",e:130,p:8.9,c:24,f:8.7,ca:54,fe:2.1,mg:70,k:355,zn:1,na:5,leu:540,lys:550,thr:300,trp:80,val:370,ile:330,met:110,phe:370,hist:180,lut:0,zea:0,vc:2},
+{name:"Tortilla de maíz",e:218,p:5.7,c:45,f:5,ca:81,fe:.7,mg:35,k:90,zn:.6,na:5,leu:200,lys:80,thr:120,trp:20,val:140,ile:130,met:60,phe:150,hist:70,lut:0,zea:0,vc:0},
+{name:"Chile poblano",e:32,p:1.3,c:7.4,f:2.6,ca:12,fe:.5,mg:13,k:230,zn:.2,na:3,leu:50,lys:40,thr:30,trp:10,val:40,ile:30,met:12,phe:30,hist:12,lut:.2,zea:.4,vc:70},
+{name:"Aguacate hass",e:160,p:2,c:8.5,f:6.7,ca:12,fe:.6,mg:29,k:485,zn:.64,na:7,leu:143,lys:147,thr:77,trp:25,val:108,ile:78,met:35,phe:82,hist:52,lut:.3,zea:.03,vc:10},
+{name:"Nopal",e:22,p:1.7,c:4.4,f:3.6,ca:164,fe:.7,mg:52,k:340,zn:.3,na:8,leu:60,lys:50,thr:40,trp:12,val:45,ile:40,met:15,phe:40,hist:18,lut:0,zea:0,vc:14},
+{name:"Jitomate",e:18,p:.9,c:3.9,f:1.5,ca:10,fe:.3,mg:11,k:237,zn:.17,na:5,leu:50,lys:25,thr:30,trp:8,val:35,ile:30,met:10,phe:25,hist:12,lut:.1,zea:.1,vc:14},
+{name:"Cilantro mexicano",e:23,p:2.1,c:3.7,f:2.8,ca:67,fe:1.8,mg:26,k:521,zn:.5,na:46,leu:80,lys:70,thr:50,trp:15,val:60,ile:50,met:20,phe:50,hist:25,lut:0,zea:0,vc:27},
+{name:"Lima",e:30,p:.7,c:11,f:2.8,ca:33,fe:.6,mg:6,k:102,zn:.1,na:2,leu:20,lys:20,thr:15,trp:5,val:18,ile:15,met:8,phe:18,hist:8,lut:0,zea:.1,vc:29},
+{name:"Pepino",e:15,p:.7,c:3.6,f:.5,ca:16,fe:.3,mg:13,k:147,zn:.2,na:2,leu:30,lys:25,thr:20,trp:6,val:25,ile:20,met:8,phe:20,hist:10,lut:0,zea:0,vc:9}
+],
+"Japón":[
+{name:"Arroz japonés",e:130,p:2.7,c:28,f:.4,ca:10,fe:.2,mg:12,k:35,zn:.5,na:1,leu:100,lys:55,thr:55,trp:20,val:90,ile:70,met:35,phe:80,hist:30,lut:0,zea:0,vc:0},
+{name:"Edamame",e:121,p:11,c:9,f:5.2,ca:63,fe:2.3,mg:64,k:436,zn:1,na:6,leu:770,lys:640,thr:380,trp:100,val:480,ile:420,met:140,phe:480,hist:230,lut:0,zea:0,vc:10},
+{name:"Pasta de soya (tofu)",e:76,p:8,c:1.9,f:.3,ca:350,fe:5.4,mg:30,k:121,zn:.8,na:7,leu:600,lys:540,thr:320,trp:90,val:400,ile:350,met:120,phe:400,hist:200,lut:0,zea:0,vc:.5},
+{name:"Alga nori",e:35,p:5.8,c:5,f:2.4,ca:70,fe:1.8,mg:120,k:350,zn:.5,na:48,leu:200,lys:180,thr:120,trp:30,val:140,ile:120,met:50,phe:130,hist:60,lut:0,zea:0,vc:3},
+{name:"Caballa",e:205,p:20,c:0,f:0,ca:12,fe:1.4,mg:33,k:345,zn:.7,na:90,leu:1600,lys:1800,thr:850,trp:230,val:1100,ile:900,met:600,phe:850,hist:500,lut:0,zea:0,vc:1},
+{name:"Daikon",e:18,p:.6,c:4.1,f:1.6,ca:27,fe:.4,mg:15,k:227,zn:.2,na:21,leu:20,lys:18,thr:12,trp:4,val:18,ile:15,met:6,phe:15,hist:7,lut:0,zea:0,vc:22},
+{name:"Shiitake",e:34,p:1.8,c:7,f:2.5,ca:2,fe:.4,mg:9,k:170,zn:.4,na:4,leu:80,lys:70,thr:50,trp:15,val:60,ile:50,met:20,phe:55,hist:25,lut:0,zea:0,vc:1},
+{name:"Sésamo",e:573,p:18,c:23,f:11.8,ca:975,fe:14.6,mg:351,k:468,zn:7.8,na:11,leu:1300,lys:520,thr:650,trp:200,val:900,ile:800,met:380,phe:850,hist:400,lut:0,zea:0,vc:0},
+{name:"Té verde",e:1,p:.2,c:0,f:0,ca:0,fe:0,mg:0,k:0,zn:0,na:0,leu:0,lys:0,thr:0,trp:0,val:0,ile:0,met:0,phe:0,hist:0,lut:.6,zea:0,vc:.3}
+],
+"España":[
+{name:"Garbanzo cocido",e:164,p:8.9,c:27,f:7.6,ca:49,fe:2.9,mg:48,k:291,zn:1.5,na:7,leu:640,lys:620,thr:340,trp:90,val:440,ile:390,met:130,phe:440,hist:210,lut:0,zea:0,vc:1},
+{name:"Jamón serrano",e:145,p:29,c:1,f:0,ca:11,fe:1.4,mg:22,k:250,zn:1.8,na:2400,leu:2200,lys:2400,thr:1200,trp:350,val:1500,ile:1300,met:700,phe:1100,hist:600,lut:0,zea:0,vc:0},
+{name:"Aceituna",e:145,p:1,c:4,f:3.4,ca:50,fe:.5,mg:11,k:9,zn:.2,na:735,leu:30,lys:25,thr:20,trp:6,val:25,ile:20,met:8,phe:22,hist:10,lut:.5,zea:0,vc:0},
+{name:"Pan integral",e:247,p:13,c:41,f:7,ca:107,fe:2.5,mg:50,k:220,zn:1.7,na:540,leu:480,lys:280,thr:250,trp:90,val:380,ile:320,met:140,phe:400,hist:190,lut:0,zea:0,vc:0},
+{name:"Pimiento rojo",e:31,p:1,c:6,f:2.1,ca:7,fe:.4,mg:12,k:212,zn:.25,na:2,leu:70,lys:40,thr:35,trp:10,val:45,ile:35,met:15,phe:35,hist:15,lut:.5,zea:.7,vc:128},
+{name:"Atún",e:144,p:23,c:0,f:0,ca:10,fe:1,mg:30,k:252,zn:.6,na:39,leu:1900,lys:2100,thr:1000,trp:280,val:1300,ile:1100,met:700,phe:1000,hist:600,lut:0,zea:0,vc:0},
+{name:"Vino tinto",e:85,p:.1,c:2.6,f:0,ca:8,fe:.5,mg:10,k:71,zn:.1,na:4,leu:0,lys:0,thr:0,trp:0,val:0,ile:0,met:0,phe:0,hist:0,lut:0,zea:0,vc:0}
+],
+"India":[
+{name:"Lenteja roja (dal)",e:116,p:9,c:20,f:7.9,ca:19,fe:3.3,mg:36,k:369,zn:1.3,na:2,leu:630,lys:630,thr:330,trp:90,val:430,ile:380,met:120,phe:430,hist:200,lut:0,zea:0,vc:2},
+{name:"Garbanzo (chana)",e:164,p:8.9,c:27,f:7.6,ca:49,fe:2.9,mg:48,k:291,zn:1.5,na:7,leu:640,lys:620,thr:340,trp:90,val:440,ile:390,met:130,phe:440,hist:210,lut:0,zea:0,vc:1},
+{name:"Arroz basmati",e:130,p:2.7,c:28,f:.4,ca:10,fe:.2,mg:12,k:35,zn:.5,na:1,leu:100,lys:55,thr:55,trp:20,val:90,ile:70,met:35,phe:80,hist:30,lut:0,zea:0,vc:0},
+{name:"Ghee",e:900,p:0,c:0,f:0,ca:0,fe:0,mg:0,k:0,zn:0,na:0,leu:0,lys:0,thr:0,trp:0,val:0,ile:0,met:0,phe:0,hist:0,lut:0,zea:0,vc:0},
+{name:"Cúrcuma",e:312,p:8,c:65,f:21,ca:150,fe:18,mg:182,k:2000,zn:4,na:38,leu:0,lys:0,thr:0,trp:0,val:0,ile:0,met:0,phe:0,hist:0,lut:0,zea:0,vc:3},
+{name:"Cardamomo",e:311,p:11,c:68,f:28,ca:383,fe:14,mg:229,k:1119,zn:7.5,na:18,leu:0,lys:0,thr:0,trp:0,val:0,ile:0,met:0,phe:0,hist:0,lut:0,zea:0,vc:21},
+{name:"Coliflor",e:25,p:1.9,c:5,f:2.5,ca:22,fe:.4,mg:15,k:299,zn:.3,na:30,leu:80,lys:70,thr:50,trp:15,val:60,ile:50,met:20,phe:50,hist:25,lut:0,zea:0,vc:48},
+{name:"Paner",e:296,p:25,c:3.6,f:0,ca:480,fe:.3,mg:15,k:75,zn:1.8,na:440,leu:1400,lys:1300,thr:700,trp:200,val:900,ile:800,met:400,phe:900,hist:400,lut:0,zea:0,vc:1}
+],
+"Mediterráneo":[
+{name:"Aceite de oliva",e:884,p:0,c:0,f:0,ca:0,fe:0,mg:0,k:0,zn:0,na:2,leu:0,lys:0,thr:0,trp:0,val:0,ile:0,met:0,phe:0,hist:0,lut:0,zea:0,vc:0},
+{name:"Garbanzo",e:164,p:8.9,c:27,f:7.6,ca:49,fe:2.9,mg:48,k:291,zn:1.5,na:7,leu:640,lys:620,thr:340,trp:90,val:440,ile:390,met:130,phe:440,hist:210,lut:0,zea:0,vc:1},
+{name:"Berenjena",e:25,p:1,c:6,f:3,ca:9,fe:.2,mg:14,k:229,zn:.2,na:1,leu:40,lys:35,thr:25,trp:8,val:30,ile:25,met:10,phe:25,hist:12,lut:0,zea:0,vc:5},
+{name:"Pimiento rojo",e:31,p:1,c:6,f:2.1,ca:7,fe:.4,mg:12,k:212,zn:.25,na:2,leu:70,lys:40,thr:35,trp:10,val:45,ile:35,met:15,phe:35,hist:15,lut:.5,zea:.7,vc:128},
+{name:"Atún fresco",e:144,p:23,c:0,f:0,ca:10,fe:1,mg:30,k:252,zn:.6,na:39,leu:1900,lys:2100,thr:1000,trp:280,val:1300,ile:1100,met:700,phe:1000,hist:600,lut:0,zea:0,vc:0},
+{name:"Quinoa",e:120,p:4.4,c:21,f:2.8,ca:17,fe:1.5,mg:64,k:172,zn:1.1,na:7,leu:330,lys:290,thr:170,trp:50,val:230,ile:200,met:90,phe:210,hist:100,lut:0,zea:0,vc:0},
+{name:"Higos",e:249,p:3.3,c:64,f:9.8,ca:162,fe:.5,mg:68,k:680,zn:.5,na:1,leu:90,lys:80,thr:60,trp:20,val:70,ile:60,met:25,phe:60,hist:30,lut:0,zea:0,vc:2},
+{name:"Almendras",e:579,p:21,c:22,f:12.5,ca:269,fe:3.7,mg:270,k:733,zn:3.2,na:1,leu:1500,lys:740,thr:760,trp:220,val:1000,ile:940,met:360,phe:1100,hist:520,lut:0,zea:0,vc:0}
+],
+"Brasil":[
+{name:"Feijão",e:130,p:8.7,c:23,f:8.4,ca:55,fe:2.9,mg:70,k:355,zn:1.2,na:5,leu:550,lys:560,thr:300,trp:80,val:380,ile:330,met:110,phe:380,hist:180,lut:0,zea:0,vc:2},
+{name:"Arroz blanco",e:130,p:2.7,c:28,f:.4,ca:10,fe:.2,mg:12,k:35,zn:.5,na:1,leu:100,lys:55,thr:55,trp:20,val:90,ile:70,met:35,phe:80,hist:30,lut:0,zea:0,vc:0},
+{name:"Acai",e:70,p:2,c:4,f:2,ca:30,fe:.5,mg:10,k:100,zn:.3,na:5,leu:40,lys:30,thr:25,trp:8,val:30,ile:25,met:10,phe:25,hist:12,lut:0,zea:0,vc:0},
+{name:"Mandioca",e:160,p:1.4,c:38,f:1.8,ca:16,fe:.3,mg:21,k:271,zn:.3,na:14,leu:40,lys:30,thr:20,trp:8,val:30,ile:25,met:10,phe:25,hist:10,lut:0,zea:0,vc:21},
+{name:"Cupuaçu",e:51,p:1.5,c:11,f:2,ca:13,fe:.5,mg:18,k:230,zn:.2,na:3,leu:30,lys:25,thr:20,trp:6,val:20,ile:18,met:8,phe:20,hist:10,lut:0,zea:0,vc:23},
+{name:"Castaña de Pará",e:656,p:14,c:12,f:7.5,ca:160,fe:2.4,mg:376,k:944,zn:4,na:3,leu:900,lys:520,thr:500,trp:160,val:700,ile:600,met:260,phe:700,hist:330,lut:0,zea:0,vc:.5}
+]
+};
+
+const countryToRegion = {"VE":"Venezuela","MX":"México","JP":"Japón","ES":"España","IN":"India","IT":"Mediterráneo","GR":"Mediterráneo","PT":"Mediterráneo","FR":"Mediterráneo","BR":"Brasil","CO":"Venezuela","PE":"Venezuela","EC":"Venezuela","BO":"Venezuela","DO":"Venezuela","CU":"Venezuela","PR":"Venezuela","PA":"Venezuela","US":"Mediterráneo","GB":"Mediterráneo","DE":"Mediterráneo"};
+
+window.regionalFoods = regionalFoods;
+window.countryToRegion = countryToRegion;
+})();
+
+/* --- src/db/sqlite.js --- */
+/* === Capa de persistencia con SQLite (sql.js / WASM) + IndexedDB ===
+   Esquema portable a Flutter (sqflite): tables ingredients, meals, recipes, meta.
+   La base se guarda como blob en IndexedDB entre sesiones.
+
+   En Flutter, esta clase se reemplaza por un DatabaseHelper con sqflite,
+   usando el mismo esquema SQL. */
+;(function(){
+const { NUT_KEYS, NUT_TYPES } = window.NutriConfig;
+
+const IDB_NAME = "nutriia.sqlite";
+const IDB_STORE = "db";
+const IDB_KEY = "nutriia.db";
+
+let SQL_DB = null;
+let dbReady = false;
+let dbReadyPromise = null;
+
+function openIDB() {
+  return new Promise((res, rej) => {
+    let r = indexedDB.open(IDB_NAME, 1);
+    r.onupgradeneeded = () => r.result.createObjectStore(IDB_STORE);
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  });
+}
+function idbGet(db, key) {
+  return new Promise((res, rej) => {
+    let tx = db.transaction(IDB_STORE, "readonly").objectStore(IDB_STORE).get(key);
+    tx.onsuccess = () => res(tx.result);
+    tx.onerror = () => rej(tx.error);
+  });
+}
+function idbPut(db, key, val) {
+  return new Promise((res, rej) => {
+    let tx = db.transaction(IDB_STORE, "readwrite").objectStore(IDB_STORE).put(val, key);
+    tx.onsuccess = () => res();
+    tx.onerror = () => rej(tx.error);
+  });
+}
+
+function createSchema(db) {
+  db.run(`CREATE TABLE IF NOT EXISTS ingredients(
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL UNIQUE,
+    source TEXT NOT NULL,
+    region TEXT,
+    ${NUT_KEYS.map(c => c + " " + NUT_TYPES[c]).join(", ")}
+  )`);
+  db.run(`CREATE TABLE IF NOT EXISTS meals(
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    slot INTEGER NOT NULL,
+    name TEXT NOT NULL,
+    kcal REAL NOT NULL,
+    created TEXT NOT NULL,
+    ${NUT_KEYS.map(c => c + " " + NUT_TYPES[c]).join(", ")}
+  )`);
+  db.run(`CREATE TABLE IF NOT EXISTS recipes(
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    slot_idx INTEGER NOT NULL,
+    kcal REAL NOT NULL,
+    steps TEXT,
+    items TEXT NOT NULL,
+    ${NUT_KEYS.map(c => c + " " + NUT_TYPES[c]).join(", ")}
+  )`);
+  db.run(`CREATE TABLE IF NOT EXISTS meal_slots(
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    pos INTEGER NOT NULL
+  )`);
+  db.run(`CREATE TABLE IF NOT EXISTS meta(
+    key TEXT PRIMARY KEY,
+    value TEXT
+  )`);
+}
+
+function dbAll(db, sql, params = []) {
+  let st = db.prepare(sql);
+  if (params.length) st.bind(params);
+  let rows = [];
+  while (st.step()) rows.push(st.getAsObject());
+  st.free();
+  return rows;
+}
+function dbRun(db, sql, params = []) { db.run(sql, params); }
+
+function seedBase(db) {
+  let n = dbAll(db, "SELECT COUNT(*) c FROM ingredients")[0].c;
+  if (n > 0) return;
+  for (let f of window.baseFoods) {
+    let cols = ["name","source","region"].concat(NUT_KEYS);
+    let vals = [f.name, "base", "global"].concat(NUT_KEYS.map(k => f[k] || 0));
+    db.run(`INSERT INTO ingredients(${cols.join(",")}) VALUES(${cols.map(()=>"?").join(",")})`, vals);
+  }
+}
+function seedSlots(db) {
+  let n = dbAll(db, "SELECT COUNT(*) c FROM meal_slots")[0].c;
+  if (n > 0) return;
+  db.run("INSERT INTO meal_slots(name,pos) VALUES('Desayuno',0)");
+  db.run("INSERT INTO meal_slots(name,pos) VALUES('Almuerzo',1)");
+  db.run("INSERT INTO meal_slots(name,pos) VALUES('Cena',2)");
+}
+
+async function initDB() {
+  if (dbReadyPromise) return dbReadyPromise;
+  dbReadyPromise = (async () => {
+    if (!window.initSqlJs) {
+      await new Promise((res, rej) => {
+        let s = document.createElement("script");
+        s.src = "https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/sql-wasm.js";
+        s.onload = res;
+        s.onerror = () => rej(new Error("No se pudo cargar sql.js"));
+        document.head.appendChild(s);
+      });
+    }
+    const SQL = await window.initSqlJs({ locateFile: f => "https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/" + f });
+    let idb = await openIDB();
+    let blob = await idbGet(idb, IDB_KEY);
+    SQL_DB = blob ? new SQL.Database(new Uint8Array(blob)) : new SQL.Database();
+    createSchema(SQL_DB);
+    seedBase(SQL_DB);
+    seedSlots(SQL_DB);
+    await persistDB();
+    dbReady = true;
+  })();
+  return dbReadyPromise;
+}
+
+async function persistDB() {
+  if (!SQL_DB) return;
+  let data = SQL_DB.export();
+  let idb = await openIDB();
+  await idbPut(idb, IDB_KEY, data);
+}
+
+/* Funciones de persistencia */
+async function dbPersistRegion(region) {
+  dbRun(SQL_DB, "INSERT OR REPLACE INTO meta(key,value) VALUES('region',?)", [region]);
+  await persistDB();
+}
+async function dbPersistProfile(profile) {
+  dbRun(SQL_DB, "INSERT OR REPLACE INTO meta(key,value) VALUES('profile',?)", [JSON.stringify(profile)]);
+  await persistDB();
+}
+async function dbPersistSlots(mealSlots) {
+  dbRun(SQL_DB, "DELETE FROM meal_slots");
+  mealSlots.forEach((s, i) => dbRun(SQL_DB, "INSERT INTO meal_slots(name,pos) VALUES(?,?)", [s.name, i]));
+  await persistDB();
+}
+async function dbPersistFoods(customFoods, region) {
+  dbRun(SQL_DB, "DELETE FROM ingredients WHERE source='custom'");
+  for (let f of customFoods) {
+    let cols = ["name","source","region"].concat(NUT_KEYS);
+    let vals = [f.name, "custom", region].concat(NUT_KEYS.map(k => f[k] || 0));
+    dbRun(SQL_DB, `INSERT OR IGNORE INTO ingredients(${cols.join(",")}) VALUES(${cols.map(()=>"?").join(",")})`, vals);
+  }
+  await persistDB();
+}
+async function dbPersistMeals(meals) {
+  dbRun(SQL_DB, "DELETE FROM meals");
+  for (let m of meals) {
+    let cols = ["slot","name","kcal","created"].concat(NUT_KEYS);
+    let vals = [m.slot, m.name, m.kcal, new Date().toISOString()].concat(NUT_KEYS.map(k => m.sum[k] || 0));
+    dbRun(SQL_DB, `INSERT INTO meals(${cols.join(",")}) VALUES(${cols.map(()=>"?").join(",")})`, vals);
+  }
+  await persistDB();
+}
+async function dbPersistRecipes(recipes) {
+  dbRun(SQL_DB, "DELETE FROM recipes");
+  for (let r of recipes) {
+    let cols = ["name","slot_idx","kcal","steps","items"].concat(NUT_KEYS);
+    let vals = [r.name, r.slotIdx || 0, r.kcal, r.steps || "", JSON.stringify(r.items || [])].concat(NUT_KEYS.map(k => r.sum[k] || 0));
+    dbRun(SQL_DB, `INSERT INTO recipes(${cols.join(",")}) VALUES(${cols.map(()=>"?").join(",")})`, vals);
+  }
+  await persistDB();
+}
+
+/* Cargar todo desde la DB */
+function dbLoadAll() {
+  let m = dbAll(SQL_DB, "SELECT value FROM meta WHERE key='region'");
+  let currentRegion = m.length ? m[0].value : "Venezuela";
+  let pRow = dbAll(SQL_DB, "SELECT value FROM meta WHERE key='profile'");
+  let userProfile = pRow.length ? JSON.parse(pRow[0].value) : null;
+  let rows = dbAll(SQL_DB, "SELECT * FROM ingredients ORDER BY id");
+  let customFoods = rows.filter(r => r.source === "custom").map(rowToFood);
+  let srows = dbAll(SQL_DB, "SELECT * FROM meal_slots ORDER BY pos");
+  let mealSlots = srows.length ? srows.map(r => ({name: r.name})) : [{name:"Desayuno"},{name:"Almuerzo"},{name:"Cena"}];
+  let mrows = dbAll(SQL_DB, "SELECT * FROM meals ORDER BY id");
+  let meals = mrows.map(r => {
+    let sum = {}; NUT_KEYS.forEach(k => sum[k] = r[k] || 0);
+    return {slot: r.slot, name: r.name, kcal: r.kcal, sum};
+  });
+  let rrows = dbAll(SQL_DB, "SELECT * FROM recipes ORDER BY id");
+  let recipes = rrows.map(r => {
+    let sum = {}; NUT_KEYS.forEach(k => sum[k] = r[k] || 0);
+    return {name: r.name, items: JSON.parse(r.items || "[]"), sum, kcal: r.kcal, slotIdx: r.slot_idx, steps: r.steps || ""};
+  });
+  return {currentRegion, userProfile, customFoods, mealSlots, meals, recipes};
+}
+function rowToFood(r) { let f = {name: r.name}; NUT_KEYS.forEach(k => f[k] = r[k] || 0); return f; }
+
+/* Exportar/importar .sqlite */
+async function exportSQLite() {
+  if (!SQL_DB) return;
+  let data = SQL_DB.export();
+  let blob = new Blob([data], {type: "application/x-sqlite3"});
+  let a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "nutriia.sqlite";
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+async function importSQLite(file) {
+  let buf = new Uint8Array(await file.arrayBuffer());
+  if (!window.initSqlJs) {
+    await new Promise((res, rej) => {
+      let s = document.createElement("script");
+      s.src = "https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/sql-wasm.js";
+      s.onload = res; s.onerror = rej;
+      document.head.appendChild(s);
+    });
+  }
+  const SQL = await window.initSqlJs({locateFile: f => "https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/" + f});
+  SQL_DB = new SQL.Database(buf);
+  createSchema(SQL_DB);
+  await persistDB();
+}
+
+window.NutriDB = {
+  initDB, persistDB, dbAll, dbRun,
+  dbPersistRegion, dbPersistProfile, dbPersistSlots, dbPersistFoods, dbPersistMeals, dbPersistRecipes,
+  dbLoadAll, exportSQLite, importSQLite,
+  get ready() { return dbReady; }
+};
+})();
+
+/* --- src/core/analyzer.js --- */
+/* === Lógica de análisis nutricional ===
+   Funciones puras sin dependencias del DOM. Portables a Dart. */
+;(function(){
+const { NUT_KEYS, aa, aaTargets, dailyTargets, slotFractions, mealSlotTargets, goalPresets, LIMIT_NUTRIENTS, NO_LIMIT_NUTRIENTS, NUT_UNITS } = window.NutriConfig;
+
+function statusOf(k, v, tg) {
+  let r = v / tg;
+  if (r < 0.55) return "low";
+  if (r < 0.8) return "warn";
+  if (r > 1.25) {
+    if (NO_LIMIT_NUTRIENTS && NO_LIMIT_NUTRIENTS.has(k)) return "ok";
+    return "over";
+  }
+  return "ok";
+}
+function statusLimit(v, tg) {
+  let r = v / tg;
+  if (r > 1.25) return "over";
+  if (r > 1) return "warn";
+  return "ok";
+}
+
+function unitOf(k) { return NUT_UNITS[k] || "mg"; }
+
+/* Suma nutrientes de una lista de items [{i:idx, q:gramos}] dados los foods */
+function sumItems(items, foods) {
+  let t = {};
+  NUT_KEYS.forEach(k => t[k] = 0);
+  items.forEach(it => {
+    let f = foods[it.i];
+    if (!f) return;
+    NUT_KEYS.forEach(k => t[k] += (f[k] || 0) * it.q / 100);
+  });
+  return t;
+}
+
+/* Score de una comida según el objetivo del día y la fracción por slot */
+function scoreOfSum(t, dayT, slotIdx, goal) {
+  const weights = goalPresets[goal].weight;
+  const slotTarget = mealSlotTargets[slotIdx];
+  let parts = [];
+  const checks = [["p",slotTarget.p],["f",slotTarget.f],["ca",slotTarget.ca],["fe",slotTarget.fe],["mg",slotTarget.mg],["k",slotTarget.k],["zn",slotTarget.zn],["lut",slotTarget.lut],["zea",slotTarget.zea],["vc",slotTarget.vc]];
+  checks.forEach(x => {
+    let need = Math.max(0, dailyTargets[x[0]] - (dayT[x[0]] || 0));
+    let val = t[x[0]] || 0;
+    let ref = Math.min(x[1], need > 0 ? need : x[1]);
+    let w = weights[x[0]] || 1;
+    parts.push(Math.min(100, val / ref * 100) * w);
+  });
+  if (goal === "Mantenimiento muscular") {
+    Object.keys(aa).forEach(k => parts.push(Math.min(100, (t[k] || 0) / (aaTargets[k] * slotFractions[slotIdx]) * 100) * 1.2));
+  }
+  return Math.round(parts.reduce((a, b) => a + b, 0) / parts.length);
+}
+
+/* Badge status para un nutriente dado */
+function badgeStatus(k, v, tg) {
+  let isLimit = LIMIT_NUTRIENTS.has(k);
+  let st = isLimit ? statusLimit(v, tg) : statusOf(k, v, tg);
+  let lbl;
+  if (isLimit) {
+    lbl = st === "over" ? `Exceso` : st === "warn" ? `Cerca del límite` : `OK`;
+  } else {
+    lbl = st === "low" ? `Falta` : st === "warn" ? `Bajo` : st === "over" ? `Exceso` : `OK`;
+  }
+  return { st, lbl, pct: Math.round(v / tg * 100) };
+}
+
+window.NutriAnalyzer = { statusOf, statusLimit, unitOf, sumItems, scoreOfSum, badgeStatus };
+})();
+
+/* --- src/core/recipes.js --- */
+/* === Motor de recetas + redacción ===
+   Genera combinaciones de ingredientes que cubren carencias del día,
+   redacta un nombre y pasos. Portable a Dart. */
+;(function(){
+const { NUT_KEYS, aa, aaTargets, dailyTargets, slotFractions, mealSlotTargets, goalPresets, LIMIT_NUTRIENTS, chronoAA } = window.NutriConfig;
+const { sumItems, scoreOfSum } = window.NutriAnalyzer;
+
+function chronoBoost(slotIdx, k) {
+  let c = chronoAA[slotIdx];
+  if (!c || !c.boost) return 1;
+  return c.boost[k] || 1;
+}
+
+/* Redacta un nombre + pasos para la receta sugerida */
+function redactRecipe(items, sum, slotIdx, slotName, foods) {
+  let names = items.map(x => foods[x.i].name);
+  let baseName = names.slice(0, 2).join(" con ") + (names.length > 2 ? ` y ${names.length - 2} más` : "");
+  let prefixes = { 0: "Desayuno de ", 1: "", 2: "Cena de " };
+  let recipeName = (prefixes[slotIdx] || "") + baseName;
+  let steps = [];
+  let vegs = names.filter(n => /acelga|espinaca|tomate|piment|cebolla|ajo|auyama|nopal|coliflor|berenjena|cilantro|ají|chile|daikon|shitake/i.test(n));
+  let proteins = names.filter(n => /huevo|pollo|salmón|atún|caballa|queso|tofu|yogur|lentej|caraota|frijol|garbanzo|edamame|paner|jamón/i.test(n));
+  let carbs = names.filter(n => /arroz|yuca|plátano|tortilla|pan |quinoa|banano|naranja|mango|higos|mandioca|papelón|acai|cupuaçu/i.test(n));
+  let fats = names.filter(n => /aguacate|aceite|aceituna|ghee|almendras|sésamo|castaña/i.test(n));
+  let spices = names.filter(n => /cúrcuma|cardamomo|té verde|cilantro|ajo|ají|chile/i.test(n));
+  if (proteins.length) steps.push(`1. Preparar ${proteins.join(", ")}: cocinar, hornear o saltear según corresponda.`);
+  if (vegs.length) steps.push(`2. Lavar y cortar ${vegs.join(", ")}. Saltear con poca grasa o al vapor para conservar nutrientes.`);
+  if (carbs.length) steps.push(`3. Cocinar ${carbs.join(", ")} (al dente si es arroz/pasta; crudo si es fruta).`);
+  if (fats.length) steps.push(`4. Incorporar ${fats.join(", ")} como fuente de grasa saludable.`);
+  if (spices.length) steps.push(`5. Sazonar al final con ${spices.join(", ")} para no perder aroma ni fitoquímicos.`);
+  if (!steps.length) steps.push("1. Combinar los ingredientes. 2. Ajustar porción al objetivo de la comida.");
+  steps.push(`6. Servir. Objetivo de ${slotName}: ~${Math.round(mealSlotTargets[slotIdx].e)} kcal, ${Math.round(mealSlotTargets[slotIdx].p)} g prot, ${Math.round(mealSlotTargets[slotIdx].f)} g fibra.`);
+  return { name: recipeName, steps: steps.join("\n") };
+}
+
+/* Genera sugerencias de recetas para el slot indicado, usando solo los ingredientes de la alacena */
+function suggestRecipes(foods, dayT, slotIdx, goal, pantryIndices) {
+  let slotTarget = mealSlotTargets[slotIdx];
+  let kcalLeft = Math.max(0, dailyTargets.e - dayT.e);
+  let slotName = ["Desayuno", "Almuerzo", "Cena"][slotIdx] || "Comida";
+  if (kcalLeft < 80) return { empty: true, reason: "El día ya está cerca del objetivo.", slotName };
+
+  const weights = goalPresets[goal].weight;
+  let falta = [];
+  Object.keys(dailyTargets).forEach(k => {
+    if (LIMIT_NUTRIENTS.has(k)) return;
+    let r = dayT[k] / dailyTargets[k];
+    if (r < 0.8) falta.push({ k, w: weights[k] || 1, r });
+  });
+  Object.keys(aa).forEach(k => {
+    let r = (dayT[k] || 0) / aaTargets[k];
+    if (r < 0.8) falta.push({ k, w: 1.2, r, aa: true });
+  });
+  if (!falta.length) return { empty: true, reason: "No hay carencias prioritarias hoy.", slotName };
+
+  // Buscar en todos los alimentos, pero penalizaremos los que no estén en la alacena
+  let pantrySet = new Set(pantryIndices || foods.map((f,i) => i));
+  let allIndices = foods.map((f, i) => i);
+  let candidates = allIndices.map(i => ({ i, f: foods[i], qty: 90 })).filter(x => {
+    return falta.some(n => {
+      let target = n.aa ? aaTargets[n.k] : dailyTargets[n.k];
+      return (x.f[n.k] || 0) * 0.9 >= target * 0.05; // Debe aportar al menos 5% de la necesidad diaria
+    });
+  });
+  if (candidates.length < 2) return { empty: true, reason: "No hay suficientes ingredientes que cubran las carencias.", slotName };
+  let combos = [];
+  function combine(start, acc) {
+    if (acc.length >= 2 && acc.length <= 4) combos.push(acc.slice());
+    if (acc.length >= 4) return;
+    for (let j = start; j < candidates.length; j++) { acc.push(candidates[j]); combine(j + 1, acc); acc.pop(); }
+  }
+  combine(0, []);
+  if (combos.length > 5000) combos = combos.slice(0, 5000);
+
+  let scored = combos.map(c => {
+    let items = c.map(x => ({ i: x.i, q: x.qty }));
+    let s = sumItems(items, foods);
+    if (s.e > slotTarget.e * 1.4) return null;
+    let cover = 0;
+    falta.forEach(n => {
+      let v = s[n.k] || 0;
+      let need = Math.max(0, dailyTargets[n.k] - dayT[n.k]);
+      if (n.aa) need = Math.max(0, aaTargets[n.k] - (dayT[n.k] || 0));
+      cover += Math.min(1, need > 0 ? v / need : 0) * n.w * chronoBoost(slotIdx, n.k);
+    });
+    let satScore = (s.p || 0) * 1.8 + (s.f || 0) * 3;
+    let chronoScore = 0;
+    let cBoost = (chronoAA[slotIdx] && chronoAA[slotIdx].boost) || {};
+    Object.keys(cBoost).forEach(k => { chronoScore += (s[k] || 0) / aaTargets[k] * cBoost[k] * 0.5; });
+    let kcalPenalty = s.e > slotTarget.e ? (s.e - slotTarget.e) / slotTarget.e * 0.3 : 0;
+    let div = items.length;
+    let missing = items.filter(x => !pantrySet.has(x.i));
+    let missingPenalty = missing.length * 10; // Penaliza recetas que requieren muchas compras
+    let score = cover * 10 + div * 0.4 + satScore * 0.05 + chronoScore - kcalPenalty - missingPenalty;
+    return { items, score, s, missing };
+  }).filter(Boolean);
+  scored.sort((a, b) => b.score - a.score);
+
+  let seen = new Set(), top = [];
+  for (let c of scored) {
+    let key = c.items.map(x => x.i).sort().join(",");
+    if (seen.has(key)) continue;
+    seen.add(key);
+    top.push(c);
+    if (top.length >= 10) break;
+  }
+  if (!top.length) return { empty: true, reason: "No se encontró combinación de ingredientes." };
+
+  let results = top.map(c => {
+    let red = redactRecipe(c.items, c.s, slotIdx, slotName, foods);
+    let sc = scoreOfSum(c.s, dayT, slotIdx, goal);
+    let names = c.items.map(x => `${foods[x.i].name} (${x.q}g)`).join(" · ");
+    let label = c.items.map(x => `${x.i}:${x.q}`).join(",");
+    let missingIngredients = c.missing.map(x => foods[x.i].name);
+    return { name: red.name, steps: red.steps, score: sc, items: c.items, sum: c.s, names, label, slotName, slotIdx, missingIngredients };
+  });
+  return { empty: false, slotName, slotTarget, results };
+}
+
+window.NutriRecipes = { suggestRecipes, redactRecipe };
+})();
+
+/* --- src/ui/app.js --- */
+/* === app.js — Controlador UI de NutriIA ===
+   Depende de: NutriConfig (data/config.js), baseFoods (data/foods.js),
+   regionalFoods (data/regions.js), NutriDB (db/sqlite.js),
+   NutriAnalyzer (core/analyzer.js), NutriRecipes (core/recipes.js).
+
+   En Flutter, este archivo se divide en widgets + providers/state management. */
+;(function(){
+/* --- Referencias a módulos --- */
+const { NUT_KEYS, FOOD_FIELDS, AA_KEYS, aa, aaTargets, dailyTargets, slotFractions, mealSlotTargets, goalPresets, LIMIT_NUTRIENTS, NUT_UNITS, chronoAA } = window.NutriConfig;
+const { statusOf, statusLimit, unitOf, sumItems, scoreOfSum, badgeStatus } = window.NutriAnalyzer;
+const { suggestRecipes: coreSuggestRecipes, redactRecipe } = window.NutriRecipes;
+const NutriDB = window.NutriDB;
+
+/* --- Estado en memoria --- */
+let currentRegion = "Venezuela";
+let userProfile = null;
+let customFoods = [];
+let regionalExtra = {};
+let foods = [];
+let meals = [];
+let mealSlots = [{name:"Desayuno"},{name:"Almuerzo"},{name:"Cena"}];
+let recipes = [];
+let activeSlot = 0;
+let currentQuantities = [];
+let pantry = new Set();
+let showOnlyPantry = true;
+
+function buildFoodList() {
+  let reg = window.regionalFoods[currentRegion] || [];
+  let extra = regionalExtra[currentRegion] || [];
+  let seen = new Set(), out = [];
+  for (let f of window.baseFoods) { if (!seen.has(f.name)) { seen.add(f.name); out.push(f); } }
+  for (let f of reg) { if (!seen.has(f.name)) { seen.add(f.name); out.push(f); } }
+  for (let f of extra) { if (!seen.has(f.name)) { seen.add(f.name); out.push(f); } }
+  for (let f of customFoods) { if (!seen.has(f.name)) { seen.add(f.name); out.push(f); } }
+  return out;
+}
+
+/* --- Persistencia (delega a NutriDB) --- */
+function persistRegion() { return NutriDB.dbPersistRegion(currentRegion); }
+function persistSlots() { return NutriDB.dbPersistSlots(mealSlots); }
+async function persistFoods() {
+  await NutriDB.dbPersistFoods(customFoods, currentRegion);
+  foods = buildFoodList();
+  currentQuantities = currentQuantities.concat(new Array(foods.length - currentQuantities.length).fill(0));
+}
+function persistMeals() { return NutriDB.dbPersistMeals(meals); }
+function persistRecipes() { return NutriDB.dbPersistRecipes(recipes); }
+
+/* --- Cargar desde DB --- */
+async function reloadFromDB() {
+  const data = NutriDB.dbLoadAll();
+  currentRegion = data.currentRegion;
+  userProfile = data.userProfile;
+  if (userProfile) window.NutriConfig.updateProfile(userProfile);
+  customFoods = data.customFoods;
+  mealSlots = data.mealSlots;
+  meals = data.meals;
+  recipes = data.recipes;
+  foods = buildFoodList();
+  currentQuantities = foods.map(() => 0);
+  const sel = document.getElementById("regionSel");
+  if (sel) sel.value = currentRegion;
+  renderAll();
+}
+function renderAll() {
+  initRegionSelector();
+  renderMeals(); renderFoods(); renderCustomList(); renderPantry(); renderRecipes(); renderDay();
+}
+
+/* --- Modal + toast --- */
+let nameDialogResolve = null;
+function openNameDialog(title) {
+  document.getElementById("namemodaltitle").textContent = title;
+  let inp = document.getElementById("namemodalinput");
+  inp.value = "";
+  document.getElementById("namemodal").classList.add("open");
+  setTimeout(() => inp.focus(), 30);
+  return new Promise(r => nameDialogResolve = r);
+}
+function closeNameDialog(ok) {
+  document.getElementById("namemodal").classList.remove("open");
+  let v = ok ? document.getElementById("namemodalinput").value : "";
+  if (nameDialogResolve) nameDialogResolve(v);
+  nameDialogResolve = null;
+}
+let toastTimer = null;
+function toast(m) {
+  let el = document.getElementById("toast");
+  el.textContent = m;
+  el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+}
+
+/* --- Perfil de Usuario --- */
+function openProfileModal() {
+  if (userProfile) {
+    document.getElementById("prof_age").value = userProfile.age || 30;
+    document.getElementById("prof_weight").value = userProfile.weight || 70;
+    document.getElementById("prof_height").value = userProfile.height || 170;
+    document.getElementById("prof_gender").value = userProfile.gender || "M";
+    document.getElementById("prof_activity").value = userProfile.activity || "Moderado";
+    document.getElementById("prof_goal").value = userProfile.weightGoal || "Mantener";
+    document.getElementById("prof_health").value = userProfile.health || "General / Sano";
+  }
+  document.getElementById("profilemodal").classList.add("open");
+}
+
+async function saveProfile() {
+  userProfile = {
+    age: parseInt(document.getElementById("prof_age").value) || 30,
+    weight: parseFloat(document.getElementById("prof_weight").value) || 70,
+    height: parseFloat(document.getElementById("prof_height").value) || 170,
+    gender: document.getElementById("prof_gender").value,
+    activity: document.getElementById("prof_activity").value,
+    weightGoal: document.getElementById("prof_goal").value,
+    health: document.getElementById("prof_health").value
+  };
+  await NutriDB.dbPersistProfile(userProfile);
+  window.NutriConfig.updateProfile(userProfile);
+  document.getElementById("profilemodal").classList.remove("open");
+  renderAll();
+  toast("Perfil guardado. Metas recalculadas.");
+}
+
+/* --- Región --- */
+function initRegionSelector() {
+  let sel = document.getElementById("regionSel");
+  if (!sel) return;
+  sel.innerHTML = Object.keys(window.regionalFoods).map(r => `<option ${r===currentRegion?'selected':''}>${r}</option>`).join("");
+}
+function changeRegion(r) {
+  currentRegion = r; persistRegion();
+  foods = buildFoodList();
+  currentQuantities = foods.map(() => 0);
+  document.getElementById("geoBadge").style.display = "none";
+  renderFoods(); renderCustomList();
+  toast("Región: " + r + " (" + (window.regionalFoods[r]||[]).length + " ingredientes locales)");
+}
+async function autoDetectRegion() {
+  document.getElementById("geoBadge").textContent = "detectando…";
+  document.getElementById("geoBadge").style.display = "inline-block";
+  try {
+    const res = await fetch("https://ipapi.co/json/");
+    const d = await res.json();
+    let cc = d.country_code;
+    let region = window.countryToRegion[cc];
+    if (region) {
+      currentRegion = region; persistRegion();
+      document.getElementById("regionSel").value = region;
+      foods = buildFoodList(); currentQuantities = foods.map(()=>0);
+      renderFoods(); renderCustomList();
+      document.getElementById("geoBadge").textContent = "auto (" + cc + ")";
+      toast("Región detectada: " + region);
+    } else {
+      document.getElementById("geoBadge").style.display = "none";
+      toast("No se detectó región; usa el selector.");
+    }
+  } catch {
+    document.getElementById("geoBadge").style.display = "none";
+    toast("Geolocalización no disponible; selecciona región.");
+  }
+}
+
+/* --- Comidas (slots) --- */
+const foodsEl = document.getElementById("foods");
+const mealsEl = document.getElementById("meals");
+
+function renderMeals() {
+  let html = "";
+  mealSlots.forEach((m, i) => {
+    let count = meals.filter(x => x.slot === i).length;
+    html += `<div class="tab ${i===activeSlot?'active':''}" onclick="setSlot(${i})">${m.name} <span class="badge">${count}</span></div>`;
+  });
+  html += `<div class="tab add" onclick="addSlot()">＋ nueva</div>`;
+  mealsEl.innerHTML = html;
+  document.getElementById("activeSlotName").textContent = mealSlots[activeSlot].name;
+}
+function setSlot(i) { activeSlot = i; renderMeals(); }
+function addSlot() { openNameDialog("Nombre de la comida:").then(n => { if (n && n.trim()) { mealSlots.push({name:n.trim()}); activeSlot = mealSlots.length-1; persistSlots(); renderMeals(); } }); }
+
+/* --- Alimentos --- */
+function toggleShowPantry(on) { showOnlyPantry = on; renderFoods(); }
+function suggestPortionFor(i) {
+  let t = sumCurrent();
+  let target = mealSlotTargets[activeSlot] || mealSlotTargets[0];
+  let f = foods[i];
+  if (!f) return;
+  
+  let currentQty = currentQuantities[i] || 0;
+  let gapE = Math.max(0, target.e - (t.e - (f.e * currentQty / 100)));
+  let gapP = Math.max(0, target.p - (t.p - (f.p * currentQty / 100)));
+  
+  if (gapE === 0 && gapP === 0) {
+    toast("Mínimo ya completado para esta comida.");
+    return;
+  }
+  
+  // Calcular cuánto hace falta de este ingrediente para cubrir energía o proteína
+  let qtyE = f.e > 0 ? (gapE / f.e) * 100 : Infinity;
+  let qtyP = f.p > 0 ? (gapP / f.p) * 100 : Infinity;
+  
+  // Tomamos el requerimiento MÍNIMO entre los dos para no sobrepasarnos de una macro intentando cubrir otra
+  let suggested = Math.min(qtyE, qtyP);
+  if (suggested === Infinity || suggested === 0) suggested = 100;
+  
+  // Aplicar un tope lógico basado en la densidad energética (tipo de alimento)
+  let maxCap = 250; 
+  if (f.e < 50) maxCap = 120; // Vegetales muy acuosos (acelga, tomate, pimentón)
+  else if (f.e > 350) maxCap = 80; // Frutos secos, aceites, quesos curados
+  else if (f.e < 200) maxCap = 200; // Huevos, carnes, legumbres cocidas
+  
+  suggested = Math.min(suggested, maxCap); 
+  suggested = Math.round(suggested / 10) * 10; // Redondear a decenas
+  if (suggested === 0) suggested = 10;
+  
+  currentQuantities[i] = suggested;
+  renderFoods();
+  analyze();
+  toast(`Sugerencia: ${suggested}g de ${f.name}`);
+}
+
+function autoBalanceMeal() {
+  let indices = [];
+  currentQuantities.forEach((q, i) => { if (q > 0) indices.push(i); });
+  if (!indices.length) { toast("Agrega al menos 1 ingrediente (ej: arroz y pollo) con más de 0g."); return; }
+  
+  let targetE = mealSlotTargets[activeSlot].e;
+  let targetP = mealSlotTargets[activeSlot].p;
+  let q = indices.map(i => currentQuantities[i]);
+  
+  let learningRate = 0.5;
+  for (let step = 0; step < 1000; step++) {
+    let sumE = 0, sumP = 0;
+    indices.forEach((idx, k) => {
+      let f = foods[idx];
+      sumE += (f.e * q[k] / 100);
+      sumP += (f.p * q[k] / 100);
+    });
+    
+    let errE = sumE - targetE;
+    let errP = sumP - targetP;
+    
+    indices.forEach((idx, k) => {
+      let f = foods[idx];
+      let gradE = errE * (f.e / 100);
+      let gradP = errP * (f.p / 100) * 20; 
+      
+      let maxAllowed = 300;
+      if (f.e < 50) maxAllowed = 150; 
+      else if (f.e > 300) maxAllowed = 80;
+      
+      let penalty = q[k] < 10 ? (10 - q[k]) * -10 : (q[k] > maxAllowed ? (q[k] - maxAllowed) * 10 : 0);
+      q[k] -= learningRate * (gradE + gradP + penalty) * 0.001;
+    });
+  }
+  
+  indices.forEach((idx, k) => {
+    currentQuantities[idx] = Math.max(0, Math.round(q[k]/5)*5);
+  });
+  
+  renderFoods();
+  analyze();
+  toast("✅ Cantidades auto-equilibradas");
+}
+
+function getFoodCategory(name) {
+  let n = normalize(name);
+  if (/espinaca|acelga|tomate|pimenton|cebolla|ajo|zanahoria|brocoli|calabacin|auyama|aji|cilantro|perejil/.test(n)) return {id:"veg", name:"🥬 Vegetales & Hortalizas"};
+  if (/huevo|pollo|salmon|atun|queso|yogur|carne|cerdo|pescado|leche/.test(n)) return {id:"pro", name:"🥩 Proteínas & Lácteos"};
+  if (/arroz|yuca|platano|avena|pasta|pan|harina|papa|lenteja|caraota|garbanzo|frijol|maiz|arepa/.test(n)) return {id:"carb", name:"🍚 Granos & Tubérculos"};
+  if (/aguacate|aceite|almendra|mani|nuez|semilla|mantequilla/.test(n)) return {id:"fat", name:"🥑 Grasas & Semillas"};
+  if (/banano|naranja|mango|manzana|fresa|limon|papaya|fruta/.test(n)) return {id:"fru", name:"🍎 Frutas"};
+  return {id:"other", name:"🛒 Otros"};
+}
+
+function renderFoods() {
+  let html = `<div style="margin-bottom:10px"><label style="font-size:13px;cursor:pointer"><input type="checkbox" ${showOnlyPantry?'checked':''} onchange="toggleShowPantry(this.checked)" style="margin-right:6px"> Mostrar solo mi alacena</label></div>`;
+  let hasItems = false;
+  let groups = {veg:[], pro:[], carb:[], fat:[], fru:[], other:[]};
+  let groupNames = {veg:"🥬 Vegetales & Hortalizas", pro:"🥩 Proteínas & Lácteos", carb:"🍚 Granos & Tubérculos", fat:"🥑 Grasas & Semillas", fru:"🍎 Frutas", other:"🛒 Otros"};
+  
+  foods.forEach((f, i) => {
+    if (showOnlyPantry && pantry.size > 0 && !pantry.has(i)) return;
+    hasItems = true;
+    let cat = getFoodCategory(f.name);
+    let itemHtml = `<div class="food"><label>${f.name}</label><div style="display:flex;align-items:center;gap:4px"><button onclick="suggestPortionFor(${i})" title="Sugerir porción ideal" style="background:none;border:none;cursor:pointer;font-size:16px;padding:0 4px">✨</button><input id="q${i}" type="number" min="0" value="${currentQuantities[i]||0}" oninput="setQty(${i},this.value)" style="width:60px"><button onclick="setQty(${i},0);document.getElementById('q${i}').value=0">×</button></div></div>`;
+    groups[cat.id].push(itemHtml);
+  });
+  
+  let listHtml = "";
+  if (!hasItems && showOnlyPantry) {
+    listHtml = `<div class="nodata">No tienes ingredientes en tu alacena. Desmarca la casilla arriba o agrega desde la pestaña Alacena.</div>`;
+  } else {
+    ["pro","veg","carb","fat","fru","other"].forEach(id => {
+      if (groups[id].length > 0) {
+        listHtml += `<details class="food-group" open><summary>${groupNames[id]} <span class="fgcount">${groups[id].length}</span></summary>${groups[id].join("")}</details>`;
+      }
+    });
+  }
+  foodsEl.innerHTML = html + listHtml;
+}
+function setQty(i, val) { currentQuantities[i] = +val || 0; analyze(); }
+function sumCurrent() { return sumItems(currentQuantities.map((q, i) => ({i, q})), foods); }
+function sumDay() { let t = {}; NUT_KEYS.forEach(k => t[k] = 0); meals.forEach(m => NUT_KEYS.forEach(k => t[k] += m.sum[k] || 0)); return t; }
+
+/* --- Buscador con autocomplete + Open Food Facts --- */
+let searchSel = -1, searchResults = [];
+function normalize(s) { return (s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""); }
+function onSearchInput(q) {
+  let box = document.getElementById("autocomplete");
+  if (!q || q.length < 2) { box.style.display = "none"; searchResults = []; searchSel = -1; return; }
+  let nq = normalize(q);
+  let local = foods.map((f, i) => ({i, f, src: "local"})).filter(x => normalize(x.f.name).includes(nq));
+  searchResults = local.slice(0, 8);
+  let html = searchResults.map((r, idx) => `<div class="acitem ${idx===searchSel?'sel':''}" onclick="pickSearch(${idx})" onmousemove="setSearchSel(${idx})"><span>${r.f.name}</span><span class="acsrc">local</span></div>`).join("");
+  html += `<div class="acitem addnew" onclick="searchOFF('${q.replace(/'/g,"\\'")}')">🔎 Buscar "${q}" en Open Food Facts…</div>`;
+  box.innerHTML = html; box.style.display = "block";
+}
+function updateSearchSel() { let box = document.getElementById("autocomplete"); Array.from(box.children).forEach((el, i) => el.classList.toggle("sel", i === searchSel)); }
+function setSearchSel(idx) { searchSel = idx; updateSearchSel(); }
+function onSearchKey(e) {
+  let box = document.getElementById("autocomplete");
+  if (box.style.display === "none") return;
+  if (e.key === "ArrowDown") { e.preventDefault(); searchSel = Math.min(searchResults.length-1, searchSel+1); updateSearchSel(); }
+  else if (e.key === "ArrowUp") { e.preventDefault(); searchSel = Math.max(-1, searchSel-1); updateSearchSel(); }
+  else if (e.key === "Enter") { e.preventDefault(); if (searchSel >= 0) pickSearch(searchSel); else { let q = document.getElementById("searchBox").value; if (q.length >= 2) searchOFF(q); } }
+  else if (e.key === "Escape") { box.style.display = "none"; }
+}
+function pickSearch(idx) {
+  let r = searchResults[idx]; if (!r) return;
+  let fIdx = r.i;
+  let defaultQ = fIdx < 15 ? 100 : 80;
+  currentQuantities[fIdx] = defaultQ;
+  renderFoods();
+  document.getElementById("searchBox").value = "";
+  document.getElementById("autocomplete").style.display = "none";
+  searchResults = []; searchSel = -1;
+  toast("Agregado: " + r.f.name + " (" + defaultQ + " g)");
+  analyze();
+}
+async function searchOFF(query) {
+  let box = document.getElementById("autocomplete");
+  box.innerHTML = `<div class="acitem"><span class="loading"></span>Buscando en Open Food Facts…</div>`;
+  try {
+    let url = "https://world.openfoodfacts.org/cgi/search.pl?search_terms=" + encodeURIComponent(query) + "&search_simple=1&action=process&json=1&page_size=6";
+    let res = await fetch(url); let data = await res.json();
+    let products = (data.products || []).filter(p => p.product_name && p.nutriments);
+    if (!products.length) { box.innerHTML = `<div class="acitem">Sin resultados en OFF.</div>`; return; }
+    let offResults = products.map(p => ({name: p.product_name, nut: {
+      e: (p.nutriments["energy-kcal_100g"] || p.nutriments.energy_100g || 0),
+      p: (p.nutriments.proteins_100g || 0), c: (p.nutriments.carbohydrates_100g || 0), f: (p.nutriments.fiber_100g || 0),
+      ca: (p.nutriments.calcium_100g || 0)*1000, fe: (p.nutriments.iron_100g || 0)*1000, mg: (p.nutriments.magnesium_100g || 0)*1000,
+      k: (p.nutriments.potassium_100g || 0)*1000, zn: (p.nutriments.zinc_100g || 0)*1000, na: (p.nutriments.sodium_100g || 0)*1000, vc: (p.nutriments["vitamin-c_100g"] || 0)*1000
+    }}));
+    box.innerHTML = offResults.map((r, idx) => `<div class="acitem" onclick="addFromOFF(${idx})"><span>${r.name}</span><span class="acsrc">OFF · ${Math.round(r.nut.e)} kcal</span></div>`).join("");
+    window._offResults = offResults;
+  } catch { box.innerHTML = `<div class="acitem">Error de conexión. Agrégalo manualmente abajo.</div>`; }
+}
+function addFromOFF(idx) {
+  let r = window._offResults[idx]; if (!r) return;
+  let f = {name: r.name}; ["e","p","c","f","ca","fe","mg","k","zn","na","vc"].forEach(k => f[k] = +(r.nut[k] || 0).toFixed(2));
+  AA_KEYS.concat(["lut","zea"]).forEach(k => f[k] = 0);
+  customFoods.push(f);
+  persistFoods().then(() => {
+    let newIdx = foods.findIndex(x => x.name === f.name);
+    if (newIdx >= 0) currentQuantities[newIdx] = 80;
+    renderFoods(); analyze();
+  });
+  document.getElementById("searchBox").value = "";
+  document.getElementById("autocomplete").style.display = "none";
+  searchResults = []; searchSel = -1;
+  toast("Agregado de OFF: " + f.name);
+}
+
+/* --- Ingredientes personalizados --- */
+async function addCustomFood() {
+  let name = (document.getElementById("newName").value || "").trim();
+  if (!name) { toast("Ponle nombre al ingrediente."); return; }
+  let f = {name}; FOOD_FIELDS.slice(1).forEach(k => { let v = parseFloat(document.getElementById("new_" + k).value); f[k] = isNaN(v) ? 0 : v; });
+  AA_KEYS.concat(["lut","zea"]).forEach(k => f[k] = 0);
+  customFoods.push(f);
+  await persistFoods();
+  document.getElementById("newName").value = ""; FOOD_FIELDS.slice(1).forEach(k => document.getElementById("new_" + k).value = "");
+  renderFoods(); renderCustomList(); toast("Ingrediente agregado: " + name);
+}
+async function removeCustomFood(i) { customFoods.splice(i, 1); await persistFoods(); renderFoods(); renderCustomList(); }
+function renderCustomList() {
+  let el = document.getElementById("customlist");
+  if (!customFoods.length) { el.innerHTML = `<div class="nodata">Aún sin ingredientes propios. La base + región está disponible.</div>`; return; }
+  el.innerHTML = customFoods.map((f, i) => `<div class="customrow"><span class="nm">${f.name}</span><span>${f.e.toFixed(0)}</span><span>${f.p}</span><span>${f.c}</span><span>${f.f}</span><span>${f.ca}</span><span>${f.fe}</span><span>${f.mg}</span><span>${f.k}</span><span>${f.zn}</span><span>${f.na}</span><span>${f.vc}</span><button onclick="removeCustomFood(${i})">×</button></div>`).join("");
+}
+
+/* --- Métricas --- */
+function metric(name, val, target, unit) {
+  let pct = Math.min(100, val/target*100), cls = pct < 55 ? "low" : pct < 80 ? "warn" : "ok";
+  return `<div class="metric"><div class="metric-top"><b>${name}</b><span>${val.toFixed(1)} ${unit} · ${Math.round(pct)}%</span></div><div class="bar"><div class="fill ${cls}" style="width:${pct}%"></div></div></div>`;
+}
+function metricDay(name, val, target, unit) {
+  let pct = Math.min(100, val/target*100);
+  let map = {Energía:"e",Proteína:"p",Fibra:"f",Calcio:"ca",Hierro:"fe",Magnesio:"mg",Potasio:"k",Zinc:"zn",Sodio:"na",Luteína:"lut",Zeaxantina:"zea","Vitamina C":"vc"};
+  let key = map[name] || "";
+  let isLimit = LIMIT_NUTRIENTS.has(key);
+  let isNoLimit = NO_LIMIT_NUTRIENTS && NO_LIMIT_NUTRIENTS.has(key);
+  let st = isLimit ? statusLimit(val, target) : statusOf(key, val, target);
+  let cls = st === "low" ? "low" : st === "warn" ? "warn" : st === "over" ? "over" : "ok";
+  let extra = isLimit ? (val > target*1.25 ? ` · <span style="color:#b04a4a">exceso</span>` : val > target ? " · cerca del límite" : " · dentro del límite") : (val > target*1.25 ? (isNoLimit ? "" : ` · <span style="color:#b04a4a">exceso</span>`) : "");
+  return `<div class="metric"><div class="metric-top"><b>${name}</b><span>${val.toFixed(1)} ${unit} · ${Math.round(pct)}% del objetivo${extra}</span></div><div class="bar"><div class="fill ${cls}" style="width:${pct}%"></div></div></div>`;
+}
+
+/* --- Análisis de la comida actual --- */
+function analyze() {
+  const t = sumCurrent(), kcal = t.e, kj = kcal * 4.184;
+  const goal = document.getElementById("goal").value, weights = goalPresets[goal].weight;
+  const slotTarget = mealSlotTargets[activeSlot] || mealSlotTargets[0];
+
+  let scoreParts = [];
+  const checks = [["p",slotTarget.p],["f",slotTarget.f],["ca",slotTarget.ca],["fe",slotTarget.fe],["mg",slotTarget.mg],["k",slotTarget.k],["zn",slotTarget.zn],["lut",slotTarget.lut],["zea",slotTarget.zea],["vc",slotTarget.vc]];
+  checks.forEach(x => { let w = weights[x[0]] || 1; scoreParts.push(Math.min(100, t[x[0]]/x[1]*100) * w); });
+  if (goal === "Mantenimiento muscular") Object.keys(aa).forEach(k => scoreParts.push(Math.min(100, t[k]/(aaTargets[k]*slotFractions[activeSlot])*100) * 1.2));
+  const score = Math.round(scoreParts.reduce((a, b) => a+b, 0) / scoreParts.length);
+  const scoreEl = document.getElementById("score");
+  scoreEl.textContent = score + "/100"; scoreEl.className = "score " + (score < 55 ? "low" : score < 80 ? "warn" : "");
+
+  document.getElementById("summary").innerHTML = `<b>${kcal.toFixed(0)} kcal</b> · ${kj.toFixed(0)} kJ · ${t.p.toFixed(1)} g prot · ${t.f.toFixed(1)} g fibra · ${t.c.toFixed(1)} g carb · ${t.na.toFixed(0)} mg sodio`;
+
+  let mgHtml = `<div style="font-size:12.5px;color:#3a4a42;margin-bottom:8px">${mealSlots[activeSlot].name} = ${Math.round(slotFractions[activeSlot]*100)}% del día · objetivo ${slotTarget.e.toFixed(0)} kcal, ${slotTarget.p.toFixed(0)} g prot, ${slotTarget.f.toFixed(0)} g fibra</div>`;
+  mgHtml += metric("Energía", kcal, slotTarget.e, "kcal") + metric("Proteína", t.p, slotTarget.p, "g") + metric("Fibra", t.f, slotTarget.f, "g");
+  let mealGoalChecks = [["e",slotTarget.e,"Energía"],["p",slotTarget.p,"Proteína"],["f",slotTarget.f,"Fibra"],["ca",slotTarget.ca,"Calcio"],["fe",slotTarget.fe,"Hierro"],["mg",slotTarget.mg,"Magnesio"],["k",slotTarget.k,"Potasio"],["zn",slotTarget.zn,"Zinc"],["lut",slotTarget.lut,"Luteína"],["zea",slotTarget.zea,"Zeaxantina"],["vc",slotTarget.vc,"Vitamina C"]];
+  let mealBadges = mealGoalChecks.map(c => { 
+    let k = c[0], v = t[k], tg = c[1], isLimit = LIMIT_NUTRIENTS.has(k);
+    let st = isLimit ? statusLimit(v, tg) : statusOf(k, v, tg);
+    let lbl = isLimit ? (st === "over" ? `Exceso ${c[2]}` : st === "warn" ? `Cerca del límite ${c[2]}` : `OK ${c[2]}`) : (st === "low" ? `Falta ${c[2]}` : st === "warn" ? `Bajo ${c[2]}` : st === "over" ? `Exceso ${c[2]}` : `OK ${c[2]}`);
+    return `<div class="badge ${st}">${lbl} · ${Math.round(v/tg*100)}%</div>`; 
+  }).join("");
+  mgHtml += `<div class="badges">${mealBadges}</div>`;
+  document.getElementById("mealgoal").innerHTML = mgHtml;
+
+  document.getElementById("macros").innerHTML = metric("Energía",kcal,slotTarget.e,"kcal")+metric("Proteína",t.p,slotTarget.p,"g")+metric("Fibra",t.f,slotTarget.f,"g")+metric("Carbohidratos",t.c,slotTarget.e*0.5/4,"g");
+  let mineralsHtml = metric("Calcio",t.ca,slotTarget.ca,"mg")+metric("Hierro",t.fe,slotTarget.fe,"mg")+metric("Magnesio",t.mg,slotTarget.mg,"mg")+metric("Potasio",t.k,slotTarget.k,"mg")+metric("Zinc",t.zn,slotTarget.zn,"mg")+metric("Sodio",t.na,slotTarget.na,"mg");
+  document.getElementById("minerals").innerHTML = `<details class="section-collapse"><summary>🧂 Minerales</summary>${mineralsHtml}</details>`;
+  let markersHtml = metric("Luteína",t.lut,slotTarget.lut,"mg")+metric("Zeaxantina",t.zea,slotTarget.zea,"mg")+metric("Vitamina C",t.vc,slotTarget.vc,"mg");
+  document.getElementById("markers").innerHTML = `<details class="section-collapse"><summary>🌿 Marcadores clave</summary>${markersHtml}</details>`;
+  let ah = ""; Object.keys(aa).forEach(k => ah += metric(aa[k], t[k], aaTargets[k]*slotFractions[activeSlot], "mg"));
+  document.getElementById("amino").innerHTML = `<details class="section-collapse"><summary>🧬 Perfil de aminoácidos</summary>${ah}</details>`;
+
+  let totalWeight = currentQuantities.reduce((a, b) => a + (+b||0), 0);
+  let satScore = (t.p*1.8 + t.f*3 + Math.min(t.c,100)*.15 + Math.min(totalWeight,700)*.03);
+  let sat = Math.min(100, Math.round(satScore));
+  let satLabel = sat > 75 ? "Alta" : sat > 52 ? "Moderada" : "Baja";
+  document.getElementById("satiety").innerHTML = `<div class="metric"><div class="metric-top"><b>Saciedad estimada</b><span>${sat}/100 · ${satLabel}</span></div><div class="bar"><div class="fill" style="width:${sat}%"></div></div></div><p style="font-size:12.5px;color:#5d6a63">Peso: <b>${totalWeight.toFixed(0)} g</b>. Estimación combinada de volumen, proteína, fibra y energía.</p>`;
+
+  let dayT = sumDay(), sug = [];
+  let remaining = {}; NUT_KEYS.forEach(k => remaining[k] = dailyTargets[k] - dayT[k]);
+  
+  // Sugerencia en vivo para completar la comida actual
+  let mealGapE = slotTarget.e - t.e;
+  let mealGapP = slotTarget.p - t.p;
+  if (mealGapE > 20 || mealGapP > 3) {
+    let pantryIdx = pantryFoodIndices();
+    let bestFood = null;
+    let bestScore = -1;
+    for (let i of pantryIdx) {
+      let f = foods[i];
+      if (currentQuantities[i] > 0) continue; 
+      let score = 0;
+      if (mealGapP > 3 && f.p > 3) score += f.p * 2;
+      else if (mealGapE > 50 && f.e > 30) score += (f.e / 100);
+      if (score > bestScore) { bestScore = score; bestFood = f; }
+    }
+    if (bestFood) {
+      let reason = mealGapP > 3 ? "proteína" : "energía";
+      sug.push(`💡 <b>Sugerencia en vivo:</b> Te falta ${reason} para el objetivo de esta comida. Prueba agregar <b>${bestFood.name}</b> (usa el botón ✨).`);
+    }
+  } else if (t.e >= 5) {
+    sug.push(`✅ <b>Sugerencia en vivo:</b> Mínimo de la comida alcanzado.`);
+  }
+
+  let missingList = [["f","Fibra","🌱"],["ca","Calcio","🦴"],["mg","Magnesio","⚙️"],["k","Potasio","🍌"],["zn","Zinc","🛡️"],["fe","Hierro","🩸"],["lut","Luteína","🥬"],["zea","Zeaxantina","🫑"],["vc","Vitamina C","🍊"],["p","Proteína","🥩"]];
+  missingList.forEach(x => { let k = x[0]; if (remaining[k] > 0 && t[k] < remaining[k]*0.6) sug.push(`${x[2]} <b>${x[1]}</b>: aún falta para el día (esta comida aporta ${t[k].toFixed(1)} ${unitOf(k)})`); });
+  [["na","Sodio"],["e","Energía"],["p","Proteína"],["c","Carbohidratos"]].forEach(x => { let k = x[0]; if (dayT[k]+t[k] > dailyTargets[k]*1.15) sug.push(`⚠️ <b>${x[1]}</b>: al sumar esta comida se superaría el objetivo diario.`); });
+  
+  if (!sug.length) sug.push("🟢 Esta comida se ajusta bien al balance del día.");
+  document.getElementById("ai").innerHTML = "🤖 <b>NutriIA — análisis de esta comida</b><br>" + sug.map(s => `<div class="suggestion">${s}</div>`).join("");
+  renderDay();
+}
+
+/* --- Agregar/eliminar comidas --- */
+function addMeal() {
+  const t = sumCurrent();
+  if (t.e < 5) { toast("Agrega al menos un alimento."); return; }
+  meals.push({slot: activeSlot, name: mealSlots[activeSlot].name, kcal: t.e, sum: Object.assign({}, t)});
+  currentQuantities = foods.map(() => 0); persistMeals(); renderFoods(); renderMeals(); renderDay(); renderRecipes(); analyze();
+}
+function removeMeal(i) { meals.splice(i, 1); persistMeals(); renderMeals(); renderDay(); renderRecipes(); }
+
+/* --- Render del día --- */
+function renderDay() {
+  const dayT = sumDay(), kcal = dayT.e, goalKcal = dailyTargets.e;
+  const pct = Math.min(100, kcal/goalKcal*100);
+  const fillEl = document.getElementById("dayfill");
+  fillEl.style.width = pct + "%";
+  fillEl.style.background = pct > 115 ? "#b04a4a" : pct > 95 ? "#29965d" : pct < 55 ? "#c96b58" : "#d69b2d";
+  document.getElementById("daystats").innerHTML = `<b>${kcal.toFixed(0)} kcal</b> de ${goalKcal} · ${dayT.p.toFixed(0)} g prot · ${dayT.f.toFixed(0)} g fibra · ${meals.length} comida(s)`;
+
+  let listEl = document.getElementById("meallist");
+  if (!meals.length) listEl.innerHTML = `<div class="notice">Todavía sin comidas. Arma o sugiere una receta y agrégala.</div>`;
+  else listEl.innerHTML = meals.map((m, i) => `<div class="mealitem"><span><span class="name">${m.name}</span> · <span class="kcal">${m.kcal.toFixed(0)} kcal</span></span><button onclick="removeMeal(${i})">Eliminar</button></div>`).join("");
+
+  let balanceEl = document.getElementById("daybalance");
+  if (!meals.length) balanceEl.innerHTML = `<small>Aún sin comidas registradas.</small>`;
+  else {
+    let macrosHtml = [["Energía","e"],["Proteína","p"],["Fibra","f"]].map(x => metricDay(x[0], dayT[x[1]], dailyTargets[x[1]], unitOf(x[1]))).join("");
+    let mineralsHtml = [["Calcio","ca"],["Hierro","fe"],["Magnesio","mg"],["Potasio","k"],["Zinc","zn"],["Sodio","na"]].map(x => metricDay(x[0], dayT[x[1]], dailyTargets[x[1]], unitOf(x[1]))).join("");
+    let markersHtml = [["Luteína","lut"],["Zeaxantina","zea"],["Vitamina C","vc"]].map(x => metricDay(x[0], dayT[x[1]], dailyTargets[x[1]], unitOf(x[1]))).join("");
+    
+    let badges = [["e","Energía"],["p","Proteína"],["f","Fibra"],["ca","Calcio"],["fe","Hierro"],["mg","Magnesio"],["k","Potasio"],["zn","Zinc"],["na","Sodio"],["lut","Luteína"],["zea","Zeaxantina"],["vc","Vitamina C"]].map(x => {
+      let k = x[0], v = dayT[k], tg = dailyTargets[k], isLimit = LIMIT_NUTRIENTS.has(k), st = isLimit ? statusLimit(v, tg) : statusOf(k, v, tg);
+      let lbl = isLimit ? (st === "over" ? `Exceso ${x[1]}` : st === "warn" ? `Cerca del límite ${x[1]}` : `OK ${x[1]}`) : (st === "low" ? `Falta ${x[1]}` : st === "warn" ? `Bajo ${x[1]}` : st === "over" ? `Exceso ${x[1]}` : `OK ${x[1]}`);
+      return `<div class="badge ${st}">${lbl} · ${Math.round(v/tg*100)}%</div>`;
+    }).join("");
+    balanceEl.innerHTML = `${macrosHtml}<details class="section-collapse"><summary>🧂 Minerales</summary>${mineralsHtml}</details><details class="section-collapse"><summary>🌿 Marcadores clave</summary>${markersHtml}</details><div class="badges" style="margin-top:16px">${badges}</div>`;
+  }
+
+  let aiEl = document.getElementById("dayai");
+  if (!meals.length) aiEl.innerHTML = `<small>Registra comidas para que NutriIA proponga qué priorizar.</small>`;
+  else {
+    const goal = document.getElementById("goal").value, weights = goalPresets[goal].weight;
+    let falta = [], exceso = [];
+    let considered = [["e","Energía"],["p","Proteína"],["f","Fibra"],["ca","Calcio"],["fe","Hierro"],["mg","Magnesio"],["k","Potasio"],["zn","Zinc"],["na","Sodio"],["lut","Luteína"],["zea","Zeaxantina"],["vc","Vitamina C"]];
+    considered.forEach(x => { let k = x[0], v = dayT[k], tg = dailyTargets[k], r = v/tg, w = weights[k]||1, isLimit = LIMIT_NUTRIENTS.has(k), isNoLimit = NO_LIMIT_NUTRIENTS && NO_LIMIT_NUTRIENTS.has(k);
+      if (isLimit) { if (r > 1) exceso.push({k, name: x[1], r}); }
+      else { if (r < .8) falta.push({k, name: x[1], r, priority: (1-r)*w, w}); if (r > 1.25 && !isNoLimit) exceso.push({k, name: x[1], r}); }
+    });
+    Object.keys(aa).forEach(k => { let r = (dayT[k]||0)/aaTargets[k]; if (r < .8) falta.push({k, name: aa[k], r, priority: (1-r)*1.2, w: 1.2, aa: true}); });
+    falta.sort((a, b) => b.priority - a.priority);
+    let html = "🤖 <b>NutriIA — prioridades para la siguiente comida</b><br>";
+    if (exceso.length) html += `<div class="suggestion over"><b>Limitar:</b> ${exceso.map(x => `${x.name} (${Math.round(x.r*100)}%)`).join(", ")}.</div>`;
+    if (falta.length) {
+      let top = falta.slice(0, 4);
+      html += `<div class="suggestion"><b>Priorizar:</b> ${top.map(x => `${x.name} (${Math.round(x.r*100)}%)`).join(", ")}.</div>`;
+      let tips = [];
+      if (falta.some(x => x.k === "f")) tips.push("🌱 fibra → vegetales, fruta, legumbres");
+      if (falta.some(x => x.k === "ca")) tips.push("🦴 calcio → yogur, hojas verdes, lácteos");
+      if (falta.some(x => x.k === "mg")) tips.push("⚙️ magnesio → hojas verdes, semillas, frutos secos");
+      if (falta.some(x => x.k === "k")) tips.push("🍌 potasio → banano, tomate, tubérculos");
+      if (falta.some(x => x.k === "lut")) tips.push("🥬 luteína → espinaca, acelga");
+      if (falta.some(x => x.k === "zea")) tips.push("🫑 zeaxantina → pimentón amarillo, huevo");
+      if (falta.some(x => x.k === "vc")) tips.push("🍊 vitamina C → pimentón, naranja, tomate");
+      if (falta.some(x => x.k === "zn")) tips.push("🛡️ zinc → pollo, huevo, semillas, legumbres");
+      if (falta.some(x => x.k === "fe")) tips.push("🩸 hierro → legumbres, huevo, carnes");
+      if (falta.some(x => x.k === "p")) tips.push("🥩 proteína → huevo, pollo, legumbres, yogur");
+      if (falta.some(x => x.aa)) tips.push("🧬 aminoácidos → combinar legumbres + cereal o proteína completa");
+      if (tips.length) html += `<div class="suggestion"><b>De lo que tienes:</b><br>• ${tips.join("<br>• ")}</div>`;
+    } else html += `<div class="suggestion">🟢 El balance del día está bien cubierto.</div>`;
+    let kcalLeft = dailyTargets.e - dayT.e;
+    html += `<div class="notice">Presupuesto restante: ${kcalLeft.toFixed(0)} kcal, ${(dailyTargets.p-dayT.p).toFixed(0)} g prot, ${(dailyTargets.f-dayT.f).toFixed(0)} g fibra.</div>`;
+    aiEl.innerHTML = html;
+  }
+}
+
+/* --- Recetas --- */
+/* --- Alacena --- */
+function pantryFoodIndices() {
+  if (pantry.size === 0) return foods.map((f, i) => i);
+  return foods.map((f, i) => i).filter(i => pantry.has(i));
+}
+function renderPantry() {
+  let el = document.getElementById("pantrylist");
+  if (!el) return;
+  el.innerHTML = foods.map((f, i) => `<label style="display:block;padding:3px 0;font-size:13px;cursor:pointer"><input type="checkbox" id="pantry_${i}" ${pantry.has(i)||pantry.size===0?'checked':''} onchange="togglePantry(${i},this.checked)" style="margin-right:6px">${f.name}</label>`).join("");
+}
+function togglePantry(i, on) {
+  if (pantry.size === 0) { foods.forEach((f, idx) => pantry.add(idx)); }
+  if (on) pantry.add(i); else pantry.delete(i);
+}
+function pantrySelectAll(on) {
+  if (on) { pantry.clear(); }
+  else { pantry = new Set(); }
+  renderPantry();
+}
+
+function saveCurrentAsRecipe() {
+  let items = []; currentQuantities.forEach((q, i) => { if (q > 0) items.push({i, q}); });
+  if (!items.length) { toast("Arma una comida primero."); return; }
+  openNameDialog("Nombre de la receta:").then(name => {
+    if (!name || !name.trim()) return;
+    let sum = sumItems(items, foods);
+    recipes.push({name: name.trim(), items, sum, kcal: sum.e, slotIdx: activeSlot, steps: ""});
+    persistRecipes(); renderRecipes(); toast("Receta guardada: " + name.trim());
+  });
+}
+function loadRecipe(i) { let r = recipes[i]; currentQuantities = foods.map(()=>0); r.items.forEach(it => { if (foods[it.i]) currentQuantities[it.i] = it.q; }); renderFoods(); analyze(); window.scrollTo({top:0, behavior: "smooth"}); }
+function deleteRecipe(i) { recipes.splice(i, 1); persistRecipes(); renderRecipes(); toast("Receta eliminada"); }
+function addRecipeToDay(i) { let r = recipes[i]; meals.push({slot: activeSlot, name: r.name, kcal: r.kcal, sum: Object.assign({}, r.sum)}); persistMeals(); renderMeals(); renderDay(); renderRecipes(); analyze(); }
+
+function renderRecipeDetail(s, slotIdx){
+  let st = mealSlotTargets[slotIdx] || mealSlotTargets[0];
+  let pct = k => Math.min(100, (s[k]||0) / st[k] * 100);
+  let ok = k => (s[k]||0) >= st[k] * 0.8;
+  let row = (label, k, unit) => { let v = s[k]||0; let p = pct(k); let cls = ok(k) ? "ok" : "warn"; return `<span class="rdetail ${cls}" title="${label}: ${v.toFixed(1)} ${unit} / meta ${st[k].toFixed(0)} ${unit}">${label} <b>${v.toFixed(0)}</b>${unit} <i>${Math.round(p)}%</i></span>` };
+  let cBoost = (chronoAA[slotIdx] && chronoAA[slotIdx].boost) || {};
+  let aaRow = (label, k) => { let v = s[k]||0; let tg = aaTargets[k] * slotFractions[slotIdx]; let p = Math.min(100, v/tg*100); let cls = v >= tg*0.8 ? "ok" : "warn"; let chrono = cBoost[k] ? ` chrono` : ""; let star = cBoost[k] ? ` ⏰` : ""; return `<span class="rdetail ${cls}${chrono}" title="${label}: ${v.toFixed(0)} mg / meta ${tg.toFixed(0)} mg${cBoost[k]?' · priorizado para esta comida':''}">${label}${star} <b>${v.toFixed(0)}</b>mg <i>${Math.round(p)}%</i></span>` };
+  let metCount = 0, totalCount = 0;
+  let metList = ["e","p","f","ca","fe","mg","k","zn","lut","zea","vc"];
+  metList.forEach(k => { totalCount++; if (ok(k)) metCount++ });
+  Object.keys(aa).forEach(k => { totalCount++; if ((s[k]||0) >= aaTargets[k] * slotFractions[slotIdx] * 0.8) metCount++ });
+  let chronoHtml = Object.keys(cBoost).length ? `<div class="rchrono">⏰ <b>Cronio-nutrición:</b> ${chronoAA[slotIdx].reason}</div>` : "";
+  return `<details class="rdetailwrap">
+    <summary style="cursor:pointer;font-weight:700;color:#23834f;font-size:13px;padding:6px 0;user-select:none">Ver desglose nutricional</summary>
+    <div style="margin-top:8px">
+    <div class="rdetailtitle">⚡ Energía y macros <span style="font-weight:400;color:#9aa8a0">(meta ${Math.round(st.e)} kcal, ${Math.round(st.p)} g prot, ${Math.round(st.f)} g fibra)</span></div>
+    <div class="rdetailrow">${row("Energía","e","kcal")}${row("Proteína","p","g")}${row("Fibra","f","g")}${row("Carb","c","g")}</div>
+    <div class="rdetailtitle">🧂 Minerales</div>
+    <div class="rdetailrow">${row("Calcio","ca","mg")}${row("Hierro","fe","mg")}${row("Magnesio","mg","mg")}${row("Potasio","k","mg")}${row("Zinc","zn","mg")}${row("Sodio","na","mg")}</div>
+    <div class="rdetailtitle">🧬 Aminoácidos ${Object.keys(cBoost).length?`<span style="font-weight:400;color:#23834f">⏰ priorizados: ${Object.keys(cBoost).map(k=>aa[k]).join(", ")}</span>`:""}</div>
+    <div class="rdetailrow">${Object.keys(aa).map(k => aaRow(aa[k], k)).join("")}</div>
+    <div class="rdetailtitle">🌿 Marcadores</div>
+    <div class="rdetailrow">${row("Luteína","lut","mg")}${row("Zeaxantina","zea","mg")}${row("Vit.C","vc","mg")}</div>
+    ${chronoHtml}
+    <div class="rmetbar"><div class="rmetfill" style="width:${Math.round(metCount/totalCount*100)}%"></div></div>
+    <div class="rmettxt"><b class="${metCount/totalCount>=0.8?'ok':'warn'}">${metCount}/${totalCount}</b> mínimos cumplidos (${Math.round(metCount/totalCount*100)}%)</div>
+    </div>
+  </details>`;
+}
+
+function getRecipeVisual(namesStr) {
+  let s = namesStr.toLowerCase();
+  let emoji1 = "🍲", emoji2 = "";
+  if (s.includes("huevo")) { emoji1 = "🍳"; emoji2 = s.includes("espinaca")?"🥬":s.includes("tomate")?"🍅":"🥚"; }
+  else if (s.includes("pollo")) { emoji1 = "🍗"; emoji2 = "🥗"; }
+  else if (s.includes("salmón") || s.includes("atún") || s.includes("caballa") || s.includes("pescado")) { emoji1 = "🐟"; emoji2 = "🍋"; }
+  else if (s.includes("carne") || s.includes("bistec")) { emoji1 = "🥩"; }
+  else if (s.includes("arroz") || s.includes("quinoa")) { emoji1 = "🍚"; }
+  else if (s.includes("pasta")) { emoji1 = "🍝"; }
+  else if (s.includes("caraota") || s.includes("lenteja") || s.includes("frijol") || s.includes("garbanzo")) { emoji1 = "🍛"; emoji2 = "🌿"; }
+  else if (s.includes("aguacate")) { emoji1 = "🥑"; emoji2 = "🥗"; }
+  else if (s.includes("queso") || s.includes("yogur")) { emoji1 = "🧀"; emoji2 = s.includes("fruta")||s.includes("banano")?"🍓":""; }
+  else if (s.includes("banano") || s.includes("naranja") || s.includes("mango")) { emoji1 = "🍌"; emoji2 = "🍎"; }
+  else if (s.includes("espinaca") || s.includes("acelga") || s.includes("pimentón") || s.includes("tomate")) { emoji1 = "🥗"; emoji2 = "🍅"; }
+  else if (s.includes("yuca") || s.includes("papa") || s.includes("plátano")) { emoji1 = "🍠"; }
+  let hash = 0; for(let i=0; i<namesStr.length; i++) hash = namesStr.charCodeAt(i) + ((hash << 5) - hash);
+  let colors = [["#ffecd2", "#fcb69f"], ["#cfd9df", "#e2ebf0"], ["#fbc2eb", "#a6c1ee"], ["#fdcbf1", "#e6dee9"], ["#a1c4fd", "#c2e9fb"], ["#d4fc79", "#96e6a1"], ["#84fab0", "#8fd3f4"], ["#fccb90", "#d57eeb"], ["#e0c3fc", "#8ec5fc"]];
+  let grad = colors[Math.abs(hash) % colors.length];
+  return `<div class="rvisual" style="background:linear-gradient(135deg, ${grad[0]}, ${grad[1]})"><span>${emoji1}</span><span>${emoji2}</span></div>`;
+}
+
+function renderSuggestedCard(c) {
+  let visualHtml = getRecipeVisual(c.names);
+  let missingHtml = c.missingIngredients && c.missingIngredients.length > 0 
+    ? `<div style="margin:8px 0;padding:6px 10px;background:#fbe8e6;color:#b04a4a;border-radius:6px;font-size:12px;font-weight:700">🛒 Falta comprar: ${c.missingIngredients.join(", ")}</div>` 
+    : "";
+  return `<div class="recipeitem suggested">
+    <span class="rfrac">${c.slotName}</span>
+    ${visualHtml}
+    <div class="rcontent">
+      <div class="rhead"><span class="rname">${c.name}</span><span class="rscore">${c.score}/100</span></div>
+      <div class="ring">${c.names}</div>
+      <div class="ring"><b>${Math.round(c.sum.e)} kcal</b> · ${(c.sum.p||0).toFixed(1)} g prot · ${(c.sum.f||0).toFixed(1)} g fibra · ${(c.sum.c||0).toFixed(1)} g carb · ${(c.sum.na||0).toFixed(0)} mg sodio</div>
+      ${missingHtml}
+      <div class="rsteps">${c.steps}</div>
+      ${renderRecipeDetail(c.sum, c.slotIdx)}
+      <div class="raction">
+        <button onclick="loadSuggested('${c.label}')">Cargar y editar</button>
+        <button onclick="saveSuggested('${c.label}','${c.name.replace(/'/g,"\\'")}')">Guardar receta</button>
+        <button onclick="addSuggestedToDay('${c.label}','${c.name.replace(/'/g,"\\'")}')">Agregar al día</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderRecipeGroup(results, title) {
+  if (!results || !results.length) return "";
+  return `<div style="margin:12px 0 4px;font-weight:700;font-size:14px;color:#23834f">${title}</div>
+          <div class="recipe-carousel">${results.map(c => renderSuggestedCard(c)).join("")}</div>`;
+}
+
+function suggestRecipes() {
+  const goal = document.getElementById("goal").value;
+  const dayT = sumDay();
+  const pantryIdx = pantryFoodIndices();
+  const result = coreSuggestRecipes(foods, dayT, activeSlot, goal, pantryIdx);
+  let el = document.getElementById("suggested");
+  if (result.empty) { el.innerHTML = `<div class="nodata">${result.reason}</div>`; return; }
+  
+  let perfect = result.results.filter(c => !c.missingIngredients || c.missingIngredients.length === 0);
+  let missing = result.results.filter(c => c.missingIngredients && c.missingIngredients.length > 0);
+  
+  let html = `<div style="font-size:12px;color:#627168;margin-bottom:8px">Sugerencias para ${result.slotName} (${Math.round(slotFractions[activeSlot]*100)}% del día · ~${Math.round(result.slotTarget.e)} kcal):</div>`;
+  html += renderRecipeGroup(perfect, "✅ Con tu alacena");
+  html += renderRecipeGroup(missing, "🛒 Para explorar (requiere compras)");
+  el.innerHTML = html;
+}
+
+function suggestFullDay() {
+  let el = document.getElementById("suggested");
+  const goal = document.getElementById("goal").value;
+  const pantryIdx = pantryFoodIndices();
+  let html = `<div style="font-size:12px;color:#627168;margin-bottom:10px">📅 Menú completo sugerido:</div>`;
+  let anySuccess = false;
+  let runningDayT = {...sumDay()};
+  for (let s = 0; s < 3; s++) {
+    let r = coreSuggestRecipes(foods, {...runningDayT}, s, goal, pantryIdx);
+    let slotName = mealSlots[s] ? mealSlots[s].name : ["Desayuno","Almuerzo","Cena"][s];
+    if (r.empty) {
+      html += `<div style="margin:10px 0 4px;font-weight:700;font-size:14px;color:#23834f">${slotName}</div><div class="nodata">${r.reason}</div>`;
+      continue;
+    }
+    anySuccess = true;
+    let best = r.results[0];
+    NUT_KEYS.forEach(k => runningDayT[k] = (runningDayT[k]||0) + (best.sum[k]||0));
+    
+    let perfect = r.results.filter(c => !c.missingIngredients || c.missingIngredients.length === 0);
+    let missing = r.results.filter(c => c.missingIngredients && c.missingIngredients.length > 0);
+    
+    html += `<div style="margin:16px 0 4px;font-weight:800;font-size:15px;color:#18231d">${slotName} · ${Math.round(slotFractions[s]*100)}% del día</div>`;
+    html += renderRecipeGroup(perfect, "✅ Con tu alacena");
+    html += renderRecipeGroup(missing, "🛒 Para explorar");
+  }
+  if (!anySuccess) html = `<div class="nodata">No se pudo generar un menú.</div>`;
+  el.innerHTML = html;
+}
+
+function parseItems(label) { return label.split(",").map(p => { let [i, q] = p.split(":"); return {i: +i, q: +q}; }); }
+function loadSuggested(label) { currentQuantities = foods.map(()=>0); parseItems(label).forEach(it => { currentQuantities[it.i] = it.q; }); renderFoods(); analyze(); window.scrollTo({top:0, behavior: "smooth"}); }
+function saveSuggested(label, redName) {
+  let items = parseItems(label);
+  openNameDialog("Nombre de la receta:").then(name => {
+    if (!name || !name.trim()) return;
+    let sum = sumItems(items, foods);
+    recipes.push({name: name.trim(), items, sum, kcal: sum.e, slotIdx: activeSlot, steps: ""});
+    persistRecipes(); renderRecipes(); toast("Receta guardada: " + name.trim());
+  });
+}
+function addSuggestedToDay(label, redName) {
+  let items = parseItems(label), sum = sumItems(items, foods);
+  meals.push({slot: activeSlot, name: redName, kcal: sum.e, sum: Object.assign({}, sum)});
+  persistMeals(); renderMeals(); renderDay(); renderRecipes(); analyze();
+  toast("Agregada al día: " + redName);
+}
+
+function renderRecipes() {
+  let el = document.getElementById("savedrecipes");
+  if (!recipes.length) { el.innerHTML = `<div class="nodata">Aún no has guardado recetas.</div>`; return; }
+  el.innerHTML = recipes.map((r, i) => {
+    let names = r.items.map(it => `${foods[it.i] ? foods[it.i].name : '?'} (${it.q}g)`).join(" · ");
+    const goal = document.getElementById("goal").value;
+    let sc = scoreOfSum(r.sum, sumDay(), r.slotIdx || 0, goal);
+    let slotName = mealSlots[r.slotIdx] ? mealSlots[r.slotIdx].name : "—";
+    let sIdx = r.slotIdx || 0;
+    return `<div class="recipeitem">
+      <div class="rhead"><span class="rname">${r.name}</span><span class="rscore">${sc}/100</span><span class="rfrac">${slotName}</span></div>
+      <div class="ring">${names}</div>
+      <div class="ring"><b>${Math.round(r.kcal)} kcal</b> · ${r.sum.p.toFixed(1)} g prot · ${r.sum.f.toFixed(1)} g fibra · ${r.sum.c.toFixed(1)} g carb · ${r.sum.na.toFixed(0)} mg sodio</div>
+      ${r.steps ? `<div class="rsteps">${r.steps}</div>` : ""}
+      ${renderRecipeDetail(r.sum, sIdx)}
+      <div class="raction">
+        <button onclick="loadRecipe(${i})">Cargar</button>
+        <button onclick="addRecipeToDay(${i})">Agregar al día</button>
+        <button class="dl" onclick="deleteRecipe(${i})">Eliminar</button>
+      </div>
+    </div>`;
+  }).join("");
+}
+
+/* --- Exportar/importar SQLite --- */
+async function exportSQLite() { await NutriDB.exportSQLite(); toast("Base exportada: nutriia.sqlite"); }
+async function importSQLite(file) { await NutriDB.importSQLite(file); await reloadFromDB(); toast("Base importada correctamente"); }
+
+/* --- Init --- */
+(async () => {
+  initRegionSelector();
+  renderMeals(); renderFoods(); renderCustomList(); renderRecipes(); renderDay();
+  try {
+    await NutriDB.initDB();
+    await reloadFromDB();
+    autoDetectRegion();
+  } catch (e) {
+    toast("Error al cargar SQLite: " + e.message);
+    console.error(e);
+  }
+})();
+
+/* --- Exponer funciones para onclick inline --- */
+Object.assign(window, {
+  analyze, addMeal, removeMeal, saveCurrentAsRecipe, loadRecipe, deleteRecipe, addRecipeToDay,
+  suggestRecipes, suggestFullDay, loadSuggested, saveSuggested, addSuggestedToDay,
+  addCustomFood, removeCustomFood, exportSQLite, importSQLite,
+  openNameDialog, closeNameDialog, toast, openProfileModal, saveProfile,
+  setSlot, addSlot, changeRegion, setQty, toggleShowPantry, suggestPortionFor,
+  onSearchInput, onSearchKey, pickSearch, searchOFF, addFromOFF, updateSearchSel, setSearchSel,
+  togglePantry, pantrySelectAll
+});
+})();
+
+</script>
+</body>
+</html>

@@ -1,0 +1,881 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NutriIA v4 — Ingredientes, recetas y día persistente</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,system-ui,Arial,sans-serif;background:#f3f7f4;color:#18231d}
+header{background:#173d2b;color:#fff;padding:20px 5vw;display:flex;justify-content:space-between;align-items:center}
+.logo{font-size:25px;font-weight:800}
+.tag{opacity:.82;font-size:13px}
+main{max-width:1280px;margin:24px auto;padding:0 18px}
+.hero h1{margin:0 0 6px;font-size:30px}
+.hero p{margin:0 0 18px;color:#627168;max-width:760px}
+
+/* Barra de progreso del día */
+.daybar{background:#fff;border-radius:14px;padding:16px 18px;box-shadow:0 4px 18px #183d2b12;margin-bottom:18px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.daybar h2{margin:0;font-size:17px;flex:0 0 auto}
+.daybar .barwrap{flex:1 1 280px;min-width:200px}
+.daybar .bar{height:12px;background:#e7eee9;border-radius:12px;overflow:hidden}
+.daybar .fill{height:100%;border-radius:12px;transition:width .3s}
+.daybar .stats{font-size:13px;color:#5d6a63;flex:1 1 100%}
+.daybar .stats b{color:#23834f}
+
+/* Layout */
+.grid{display:grid;grid-template-columns:1.05fr 1fr;gap:18px}
+.card{background:#fff;border-radius:16px;padding:18px;box-shadow:0 4px 18px #183d2b12;margin-bottom:16px}
+h2{font-size:18px;margin:0 0 13px}
+h3{font-size:14px;margin:14px 0 8px;color:#3a4a42}
+
+/* Tab pestañas comidas */
+.meals{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.meals .tab{padding:8px 14px;border-radius:20px;background:#edf3ef;font-size:13px;cursor:pointer;border:1px solid transparent;user-select:none}
+.meals .tab.active{background:#23834f;color:#fff;font-weight:700}
+.meals .tab .badge{display:inline-block;background:#fff;color:#23834f;border-radius:10px;padding:0 6px;font-size:11px;margin-left:6px;font-weight:700}
+.meals .tab.add{background:transparent;border:1px dashed #b8c6be;color:#627168}
+
+.food{display:grid;grid-template-columns:1fr 78px 30px;gap:7px;align-items:center;margin:6px 0}
+.food input{width:78px;padding:7px;border:1px solid #d4dfd8;border-radius:8px;font-size:13px}
+.food button{border:0;background:#edf3ef;border-radius:8px;height:30px;cursor:pointer;font-size:15px;color:#718078}
+.food label{font-size:13px}
+
+.analyze{margin-top:11px;width:100%;padding:12px;border:0;border-radius:11px;background:#23834f;color:#fff;font-size:15px;font-weight:700;cursor:pointer}
+.analyze:hover{background:#1f7344}
+
+.row{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+.select{padding:9px;border:1px solid #d4dfd8;border-radius:9px;background:white;width:100%;font-size:13px}
+
+.section{margin-top:16px;padding-top:14px;border-top:1px solid #e6ece8}
+.metric{margin:9px 0}
+.metric-top{display:flex;justify-content:space-between;gap:8px;font-size:12.5px}
+.bar{height:7px;background:#e7eee9;border-radius:7px;overflow:hidden;margin-top:4px}
+.fill{height:100%;border-radius:7px;transition:width .3s}
+.fill.ok{background:#29965d}
+.fill.warn{background:#d69b2d}
+.fill.low{background:#c96b58}
+.fill.over{background:#b04a4a}
+
+.score{font-size:40px;font-weight:800;color:#23834f}
+.score.warn{color:#d69b2d}
+.score.over{color:#b04a4a}
+
+.badges{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:10px}
+.badge{padding:9px 10px;border-radius:10px;font-size:12px;line-height:1.3}
+.badge.ok{background:#eef7f0;color:#1f6a40}
+.badge.warn{background:#fbf3df;color:#8a6a16}
+.badge.low{background:#fbeae7;color:#8a3d33}
+.badge.over{background:#fbe8e6;color:#7a2c2c}
+
+.ai{margin-top:15px;background:#173d2b;color:#fff;border-radius:14px;padding:15px;line-height:1.5}
+.suggestion{background:#f5f8f6;color:#16231d;padding:10px;border-radius:9px;margin-top:7px;font-size:13px}
+.suggestion b{color:#23834f}
+.suggestion.over b{color:#b04a4a}
+
+.notice{font-size:11.5px;color:#718078;margin-top:10px}
+
+/* Lista de comidas del día */
+.meallist{margin-top:10px}
+.mealitem{display:flex;justify-content:space-between;align-items:center;padding:9px 11px;background:#f5f8f6;border-radius:9px;margin-bottom:6px;font-size:13px}
+.mealitem .name{font-weight:600}
+.mealitem .kcal{color:#627168;font-size:12px}
+.mealitem button{background:transparent;border:0;color:#b04a4a;cursor:pointer;font-size:13px}
+
+@media(max-width:850px){.grid{grid-template-columns:1fr}.row{grid-template-columns:1fr}.daybar{flex-direction:column;align-items:flex-start}}
+
+/* Nuevos paneles v4 */
+.ingredientform{display:grid;grid-template-columns:1fr 60px 60px 60px 60px 60px 60px 60px 60px 60px 60px 60px 28px;gap:4px;align-items:center;margin-top:8px}
+.ingredientform input{width:100%;padding:6px;border:1px solid #d4dfd8;border-radius:7px;font-size:11.5px}
+.ingredientform .lbl{font-size:11px;color:#5d6a63;text-align:center}
+.ingredientform .nmbig{min-width:130px}
+.customrow{display:grid;grid-template-columns:1fr 60px 60px 60px 60px 60px 60px 60px 60px 60px 60px 60px 28px;gap:4px;align-items:center;margin:5px 0;font-size:11.5px}
+.customrow .nm{font-size:12.5px;font-weight:600;color:#18231d}
+.customrow button{border:0;background:#fbe8e6;color:#b04a4a;border-radius:7px;height:26px;cursor:pointer;font-size:14px}
+.legend{display:grid;grid-template-columns:1fr 60px 60px 60px 60px 60px 60px 60px 60px 60px 60px 60px 28px;gap:4px;font-size:10.5px;color:#627168;margin-top:10px;padding-top:6px;border-top:1px solid #e6ece8}
+.legend .nm{font-size:11px;font-weight:700;color:#3a4a42}
+.subbtn{margin-top:10px;padding:9px;border:0;border-radius:9px;background:#2d6b4e;color:#fff;font-weight:700;cursor:pointer;font-size:13px;width:100%}
+
+.recipelist{margin-top:8px}
+.recipeitem{background:#f5f8f6;border-radius:10px;padding:11px;margin-bottom:9px}
+.recipeitem .rhead{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.recipeitem .rname{font-weight:700;font-size:13.5px}
+.recipeitem .rkcal{font-size:12px;color:#627168}
+.recipeitem .ring{font-size:12px;color:#3a4a42;margin-top:6px;line-height:1.4}
+.recipeitem .raction{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.recipeitem .raction button{padding:6px 10px;border:0;border-radius:7px;background:#23834f;color:#fff;font-size:12px;font-weight:700;cursor:pointer}
+.recipeitem .raction button.dl{background:transparent;color:#b04a4a;border:1px solid #ecc9c6}
+.recipeitem .rscore{display:inline-block;background:#eef7f0;color:#1f6a40;border-radius:8px;padding:2px 7px;font-size:11px;font-weight:700;margin-left:6px}
+.suggestionrow{background:#fff;border:1px solid #e6ece8}
+.suggestionrow .rscore{background:#fbf3df;color:#8a6a16}
+.nodata{color:#718078;font-size:12.5px;padding:8px 0}
+
+/* Modal de nombre (reemplaza prompt nativo) */
+.modal{position:fixed;inset:0;background:rgba(20,30,25,.45);display:none;align-items:center;justify-content:center;z-index:1000}
+.modal.open{display:flex}
+.modalbox{background:#fff;border-radius:14px;padding:20px;max-width:360px;width:90%;box-shadow:0 8px 30px #183d2b22}
+.modalbox h3{margin:0 0 12px;font-size:15px;color:#18231d}
+.modalbox input{width:100%;padding:10px;border:1px solid #d4dfd8;border-radius:9px;font-size:14px;margin-bottom:12px}
+.modalrow{display:flex;gap:8px;justify-content:flex-end}
+.modalrow button{padding:9px 16px;border:0;border-radius:9px;font-weight:700;cursor:pointer;font-size:13px}
+.modalrow .cancel{background:#edf3ef;color:#5d6a63}
+.modalrow .ok{background:#23834f;color:#fff}
+/* Toast */
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#173d2b;color:#fff;padding:11px 18px;border-radius:10px;font-size:13px;box-shadow:0 4px 18px #183d2b44;opacity:0;transition:opacity .3s,bottom .3s;pointer-events:none;z-index:1100}
+.toast.show{opacity:1;bottom:30px}
+</style>
+</head>
+<body>
+<header><div class="logo">NutriIA</div><div class="tag">Ingredientes, recetas y día persistente · salud sistémica</div></header>
+<main>
+<section class="hero">
+<h1>Vas por aquí. El día se completa comida a comida.</h1>
+<p>NutriIA mantiene un balance acumulado del día, persiste tus ingredientes y comidas, sugiere recetas a partir de lo que tienes y te deja guardar las que funcionan. Detecta carencias <b>y</b> excesos y propone qué priorizar en la siguiente comida.</p>
+</section>
+
+<!-- Barra de progreso diario -->
+<div class="daybar">
+  <h2>📅 Hoy</h2>
+  <div class="barwrap">
+    <div class="bar"><div class="fill" id="dayfill" style="width:0%;background:#29965d"></div></div>
+  </div>
+  <div class="stats" id="daystats">Aún no has registrado comidas.</div>
+</div>
+
+<div class="grid">
+<section>
+  <!-- Comidas registradas -->
+  <div class="card">
+    <h2>🍽️ Comidas del día</h2>
+    <div class="meallist" id="meallist"><div class="notice">Todavía sin comidas. Arma y agrega la primera abajo.</div></div>
+  </div>
+
+  <div class="card">
+    <h2>🥕 Mis ingredientes</h2>
+    <div class="notice">La base inicial ya trae varios alimentos. Agrega los tuyos con sus valores por 100 g (los que dejes en 0 se asumen 0). Se guardan en este navegador.</div>
+    <div class="customrow" style="grid-template-columns:1fr 60px 28px;font-weight:700;border:0;padding-bottom:0">
+      <span class="nm">Alimento</span><span class="lbl">kcal</span><span></span>
+    </div>
+    <div id="customlist"></div>
+    <h3>Agregar nuevo ingrediente</h3>
+    <div class="ingredientform">
+      <input id="newName" placeholder="Nombre" class="nmbig">
+      <input id="new_e" type="number" placeholder="kcal" title="kcal/100g">
+      <input id="new_p" type="number" placeholder="prot" title="proteína g/100g">
+      <input id="new_c" type="number" placeholder="carb" title="carbohidratos g/100g">
+      <input id="new_f" type="number" placeholder="fib" title="fibra g/100g">
+      <input id="new_ca" type="number" placeholder="Ca" title="calcio mg/100g">
+      <input id="new_fe" type="number" placeholder="Fe" title="hierro mg/100g">
+      <input id="new_mg" type="number" placeholder="Mg" title="magnesio mg/100g">
+      <input id="new_k" type="number" placeholder="K" title="potasio mg/100g">
+      <input id="new_zn" type="number" placeholder="Zn" title="zinc mg/100g">
+      <input id="new_na" type="number" placeholder="Na" title="sodio mg/100g">
+      <input id="new_vc" type="number" placeholder="vitC" title="vit. C mg/100g">
+      <span></span>
+    </div>
+    <div class="legend">
+      <span class="nm">Por 100 g:</span>
+      <span class="lbl">E</span><span class="lbl">Prot</span><span class="lbl">Carb</span><span class="lbl">Fibra</span>
+      <span class="lbl">Ca</span><span class="lbl">Fe</span><span class="lbl">Mg</span><span class="lbl">K</span>
+      <span class="lbl">Zn</span><span class="lbl">Na</span><span class="lbl">VitC</span><span></span>
+    </div>
+    <button class="subbtn" onclick="addCustomFood()">＋ Agregar ingrediente</button>
+  </div>
+
+  <div class="card">
+    <h2>🍲 Recetas</h2>
+    <div class="notice">Sugerencias dinámicas a partir de tus ingredientes y las carencias del día, y recetas que guardas para reutilizar.</div>
+    <button class="subbtn" onclick="suggestRecipes()" style="margin-bottom:8px">🤖 Sugerir recetas con lo que tengo</button>
+    <div id="suggested"></div>
+    <h3>Recetas guardadas</h3>
+    <div id="savedrecipes"><div class="nodata">Aún no has guardado recetas.</div></div>
+  </div>
+
+  <div class="card">
+    <h2>🥗 Construir comida</h2>
+    <div class="meals" id="meals"></div>
+    <div id="foods"></div>
+    <div class="row">
+      <div><small>Objetivo del día</small><select id="goal" class="select"><option>Salud sistémica</option><option>Salud ocular</option><option>Mantenimiento muscular</option><option>Salud cardiovascular</option></select></div>
+      <div><small>Saciedad deseada</small><select id="sat" class="select"><option>Normal</option><option>Alta</option><option>Ligera</option></select></div>
+    </div>
+    <button class="analyze" onclick="analyze()">Analizar esta comida</button>
+    <button class="analyze" style="background:#2d6b4e;margin-top:6px" onclick="addMeal()">➕ Agregar al día</button>
+    <button class="analyze" style="background:#1f5e3f;margin-top:6px" onclick="saveCurrentAsRecipe()">💾 Guardar como receta</button>
+    <div class="notice">Los valores son demostrativos. En producción se usaría una base nutricional validada por alimento, variedad y preparación.</div>
+  </div>
+
+  <div class="card">
+    <h2>⚖️ Saciedad estimada de esta comida</h2>
+    <div id="satiety"><small>Analiza la comida para estimar si el volumen y la composición podrían resultar saciantes.</small></div>
+  </div>
+</section>
+
+<section>
+  <div class="card">
+    <h2>📊 Resultado de esta comida</h2>
+    <div class="score" id="score">—</div>
+    <div id="summary"><small>Agrega alimentos y pulsa “Analizar esta comida”.</small></div>
+    <div class="section"><h2>⚡ Energía y macronutrientes</h2><div id="macros"></div></div>
+    <div class="section"><h2>🧂 Minerales</h2><div id="minerals"></div></div>
+    <div class="section"><h2>🧬 Aminoácidos esenciales</h2><div id="amino"></div></div>
+    <div class="section"><h2>🌿 Marcadores clave</h2><div id="markers"></div></div>
+    <div class="ai" id="ai">🤖 <b>NutriIA</b><br>La recomendación final debe considerar energía, proteína, fibra, minerales, diversidad, saciedad y el objetivo elegido.</div>
+  </div>
+
+  <div class="card">
+    <h2>📋 Balance del día</h2>
+    <div id="daybalance"><small>Aún sin comidas registradas.</small></div>
+    <div class="section"><h2>🤖 Prioridades para la siguiente comida</h2><div id="dayai"><small>Registra comidas para que NutriIA proponga qué priorizar.</small></div></div>
+  </div>
+</section>
+</div>
+</main>
+
+<div class="modal" id="namemodal">
+  <div class="modalbox">
+    <h3 id="namemodaltitle">Nombre:</h3>
+    <input id="namemodalinput" type="text">
+    <div class="modalrow">
+      <button class="cancel" onclick="closeNameDialog(false)">Cancelar</button>
+      <button class="ok" onclick="closeNameDialog(true)">Guardar</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* === Datos demostrativos por 100 g (base inicial) === */
+const baseFoods=[
+{name:"Acelga",e:19,p:1.8,c:3.7,f:1.6,ca:51,fe:1.8,mg:81,k:379,zn:.36,na:213,leu:185,lys:80,thr:60,trp:30,val:85,ile:70,met:35,phe:65,hist:30,lut:3.9,zea:.2,vc:30},
+{name:"Pimentón amarillo",e:27,p:1,c:6.3,f:1.4,ca:7,fe:.4,mg:12,k:212,zn:.25,na:2,leu:70,lys:40,thr:35,trp:10,val:45,ile:35,met:15,phe:35,hist:15,lut:.3,zea:.7,vc:90},
+{name:"Huevo",e:143,p:12.6,c:1.1,f:0,ca:56,fe:1.8,mg:12,k:138,zn:1.3,na:142,leu:1000,lys:900,thr:500,trp:170,val:680,ile:550,met:390,phe:550,hist:290,lut:.5,zea:.5,vc:0},
+{name:"Aguacate",e:160,p:2,c:8.5,f:6.7,ca:12,fe:.6,mg:29,k:485,zn:.64,na:7,leu:143,lys:147,thr:77,trp:25,val:108,ile:78,met:35,phe:82,hist:52,lut:.3,zea:.03,vc:10},
+{name:"Espinaca",e:23,p:2.9,c:3.6,f:2.2,ca:99,fe:2.7,mg:79,k:558,zn:.53,na:79,leu:160,lys:120,thr:90,trp:30,val:110,ile:90,met:35,phe:85,hist:35,lut:12,zea:.4,vc:28},
+{name:"Tomate",e:18,p:.9,c:3.9,f:1.5,ca:10,fe:.3,mg:11,k:237,zn:.17,na:5,leu:50,lys:25,thr:30,trp:8,val:35,ile:30,met:10,phe:25,hist:12,lut:.1,zea:.1,vc:14},
+{name:"Pollo",e:165,p:31,c:0,f:0,ca:15,fe:1,mg:29,k:256,zn:1,na:74,leu:2500,lys:2700,thr:1300,trp:400,val:1600,ile:1300,met:800,phe:1200,hist:700,lut:0,zea:0,vc:0},
+{name:"Arroz cocido",e:130,p:2.7,c:28,f:.4,ca:10,fe:.2,mg:12,k:35,zn:.5,na:1,leu:100,lys:55,thr:55,trp:20,val:90,ile:70,met:35,phe:80,hist:30,lut:0,zea:0,vc:0},
+{name:"Ajo",e:149,p:6.4,c:33,f:2.1,ca:181,fe:1.7,mg:25,k:401,zn:1.2,na:17,leu:300,lys:300,thr:150,trp:50,val:200,ile:150,met:70,phe:150,hist:60,lut:0,zea:0,vc:31},
+{name:"Cebolla",e:40,p:1.1,c:9.3,f:1.7,ca:23,fe:.2,mg:10,k:146,zn:.17,na:4,leu:50,lys:40,thr:35,trp:10,val:35,ile:30,met:10,phe:25,hist:12,lut:.02,zea:.01,vc:7.4},
+{name:"Lentejas cocidas",e:116,p:9,c:20,f:7.9,ca:19,fe:3.3,mg:36,k:369,zn:1.3,na:2,leu:630,lys:630,thr:330,trp:90,val:430,ile:380,met:120,phe:430,hist:200,lut:0,zea:0,vc:2},
+{name:"Yogur natural",e:59,p:10,c:3.6,f:0,ca:121,fe:.1,mg:11,k:155,zn:.6,na:46,leu:1000,lys:900,thr:500,trp:140,val:650,ile:550,met:280,phe:550,hist:230,lut:0,zea:0,vc:1},
+{name:"Banano",e:89,p:1.1,c:22.8,f:2.6,ca:5,fe:.3,mg:27,k:358,zn:.2,na:1,leu:68,lys:60,thr:38,trp:10,val:50,ile:40,met:12,phe:48,hist:30,lut:0.2,zea:0,vc:8.7},
+{name:"Naranja",e:47,p:.9,c:11.8,f:2.4,ca:40,fe:.1,mg:10,k:181,zn:.07,na:0,leu:30,lys:30,thr:20,trp:8,val:25,ile:20,met:12,phe:25,hist:12,lut:.1,zea:.05,vc:53},
+{name:"Salmón",e:208,p:20,c:0,f:0,ca:9,fe:.3,mg:27,k:363,zn:.6,na:59,leu:1700,lys:1900,thr:900,trp:250,val:1100,ile:900,met:600,phe:850,hist:500,lut:0,zea:0,vc:0}
+];
+/* Campos obligatorios para alimentos personalizados (los aminoácidos/luteína se asumen 0) */
+const FOOD_FIELDS=["name","e","p","c","f","ca","fe","mg","k","zn","na","vc"];
+const AA_KEYS=["leu","lys","thr","trp","val","ile","met","phe","hist","lut","zea"];
+
+/* === Persistencia (localStorage) === */
+const LS_FOODS="nutriia.customFoods.v1";
+const LS_MEALS="nutriia.meals.v1";
+const LS_SLOTS="nutriia.slots.v1";
+const LS_RECIPES="nutriia.recipes.v1";
+
+function loadJSON(key, fallback){
+  try{const raw=localStorage.getItem(key);return raw?JSON.parse(raw):fallback;}catch(e){return fallback;}
+}
+function saveJSON(key,val){try{localStorage.setItem(key,JSON.stringify(val));}catch(e){}}
+
+/* alimentos = base inicial + ingredientes personalizados persistentes */
+let customFoods=loadJSON(LS_FOODS,[]);
+let foods=baseFoods.concat(customFoods);
+
+const NUT_KEYS=["e","p","c","f","ca","fe","mg","k","zn","na","leu","lys","thr","trp","val","ile","met","phe","hist","lut","zea","vc"];
+
+const aa={leu:"Leucina",lys:"Lisina",thr:"Treonina",trp:"Triptófano",val:"Valina",ile:"Isoleucina",met:"Metionina",phe:"Fenilalanina",hist:"Histidina"};
+const aaTargets={leu:2500,lys:2000,thr:1000,trp:300,val:1300,ile:950,met:650,phe:1250,hist:600};
+
+/* Objetivos diarios. El objetivo de energía depende del contexto; aquí 1800 kcal demostrativas. */
+const dailyTargets={
+ e:1800,p:75,f:25,c:230,ca:1000,fe:14,mg:380,k:3500,zn:10,na:2300,lut:10,zea:2,vc:90
+};
+/* Objetivos por comida (referencia, ~30-35% del día para una comida principal) */
+const mealTargets={
+ e:650,p:30,f:8,c:80,ca:300,fe:5,mg:120,k:1200,zn:4,na:760,lut:6,zea:1,vc:45
+};
+
+const goalPresets={
+ "Salud sistémica":{weight:{lut:1,zea:1,vc:1,ca:1,fe:1,mg:1,k:1,zn:1,f:1.2}},
+ "Salud ocular":{weight:{lut:1.8,zea:1.8,vc:1.2,f:1,ca:.8,fe:.8,mg:.8,k:.8,zn:.8}},
+ "Mantenimiento muscular":{weight:{p:1.6,leu:1.4,lys:1.2,thr:1.1,k:1.1,zn:1.1,f:.9,lut:.7,zea:.7,vc:.7,ca:.7,fe:.8,mg:.8}},
+ "Salud cardiovascular":{weight:{f:1.4,k:1.4,na:.7,fe:.9,mg:1.2,ca:.9,lut:.8,zea:.8,vc:1,zn:.8,p:.9,e:.95}}
+};
+
+/* === Estado (persistente) === */
+let meals=loadJSON(LS_MEALS,[]);   // [{slot,name,kcal,sum}]
+let mealSlots=loadJSON(LS_SLOTS,[{name:"Desayuno"},{name:"Almuerzo"},{name:"Cena"}]);
+let recipes=loadJSON(LS_RECIPES,[]); // [{name, items:[{i,q}], sum, kcal}]
+let activeSlot=0;
+let currentQuantities=foods.map(()=>0); // cantidades en la comida en construcción
+const foodsEl=document.getElementById("foods");
+const mealsEl=document.getElementById("meals");
+
+function persistMeals(){saveJSON(LS_MEALS,meals);}
+function persistSlots(){saveJSON(LS_SLOTS,mealSlots);}
+function persistRecipes(){saveJSON(LS_RECIPES,recipes);}
+function persistFoods(){saveJSON(LS_FOODS,customFoods);foods=baseFoods.concat(customFoods);}
+
+/* Modal de nombre (reemplaza prompt) y toast (reemplaza alert) */
+let nameDialogResolve=null;
+function openNameDialog(title){
+  document.getElementById("namemodaltitle").textContent=title;
+  let inp=document.getElementById("namemodalinput");
+  inp.value="";
+  document.getElementById("namemodal").classList.add("open");
+  setTimeout(()=>inp.focus(),30);
+  return new Promise(res=>{nameDialogResolve=res;});
+}
+function closeNameDialog(ok){
+  document.getElementById("namemodal").classList.remove("open");
+  let val=ok?document.getElementById("namemodalinput").value:"";
+  if(nameDialogResolve)nameDialogResolve(val);
+  nameDialogResolve=null;
+}
+let toastTimer=null;
+function toast(msg){
+  let el=document.getElementById("toast");
+  el.textContent=msg;
+  el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>el.classList.remove("show"),2600);
+}
+
+/* Render de pestañas de comidas */
+function renderMeals(){
+ let html="";
+ mealSlots.forEach((m,i)=>{
+   let count=meals.filter(x=>x.slot===i).length;
+   html+=`<div class="tab ${i===activeSlot?'active':''}" onclick="setSlot(${i})">${m.name} <span class="badge">${count}</span></div>`;
+ });
+ html+=`<div class="tab add" onclick="addSlot()">＋ nueva</div>`;
+ mealsEl.innerHTML=html;
+}
+function setSlot(i){activeSlot=i;renderMeals();}
+function addSlot(){openNameDialog("Nombre de la comida:").then(n=>{if(n&&n.trim()){mealSlots.push({name:n.trim()});activeSlot=mealSlots.length-1;persistSlots();renderMeals();}});}
+
+/* Render de alimentos con cantidades */
+function renderFoods(){
+ foodsEl.innerHTML=foods.map((f,i)=>`
+   <div class="food">
+     <label>${f.name}</label>
+     <input id="q${i}" type="number" min="0" value="${currentQuantities[i]||0}" oninput="currentQuantities[${i}]=+this.value||0">
+     <button onclick="document.getElementById('q${i}').value=0;currentQuantities[${i}]=0">×</button>
+   </div>`).join("");
+}
+
+/* Suma de la comida en construcción */
+function sumCurrent(){
+ let t={};NUT_KEYS.forEach(k=>t[k]=0);
+ foods.forEach((f,i)=>{let q=currentQuantities[i]||0;NUT_KEYS.forEach(k=>t[k]+=f[k]*q/100);});
+ return t;
+}
+/* Suma del acumulado del día */
+function sumDay(){
+ let t={};NUT_KEYS.forEach(k=>t[k]=0);
+ meals.forEach(m=>NUT_KEYS.forEach(k=>t[k]+=m.sum[k]||0));
+ return t;
+}
+
+const LIMIT_NUTRIENTS=new Set(["na"]); // nutrientes a limitar, no a cubrir
+function statusOf(val,target){
+ let r=val/target;
+ if(r<0.55)return "low";
+ if(r<0.8)return "warn";
+ if(r>1.25)return "over";
+ return "ok";
+}
+/* Para nutrientes de límite, "bien" = por debajo; el exceso es el problema. */
+function statusLimit(val,target){
+ let r=val/target;
+ if(r>1.25)return "over";
+ if(r>1.0)return "warn";
+ return "ok";
+}
+
+function metric(name,val,target,unit,showPct){
+ let pct=Math.min(100,val/target*100), cls=pct<55?"low":pct<80?"warn":"";
+ let status=statusOf(val,target);
+ let pctTxt=showPct===false?`${val.toFixed(1)} ${unit}`:`${val.toFixed(1)} ${unit} · ${Math.round(pct)}%`;
+ return `<div class="metric"><div class="metric-top"><b>${name}</b><span>${pctTxt}</span></div><div class="bar"><div class="fill ${cls}" style="width:${pct}%"></div></div></div>`;
+}
+function metricDay(name,val,target,unit){
+ let pct=Math.min(100,val/target*100);
+ let isLimit=LIMIT_NUTRIENTS.has( Object.keys({Energía:"e",Proteína:"p",Fibra:"f",Calcio:"ca",Hierro:"fe",Magnesio:"mg",Potasio:"k",Zinc:"zn",Sodio:"na",Luteína:"lut",Zeaxantina:"zea","Vitamina C":"vc"})[name]||"" );
+ let status= isLimit?statusLimit(val,target):statusOf(val,target);
+ let cls=status==="low"?"low":status==="warn"?"warn":status==="over"?"over":"ok";
+ let extra= isLimit
+   ? (val>target*1.25 ? ` · <span style="color:#b04a4a">exceso</span>` : val>target ? " · cerca del límite" : " · dentro del límite")
+   : (val>target*1.25 ? ` · <span style="color:#b04a4a">exceso</span>` : "");
+ return `<div class="metric"><div class="metric-top"><b>${name}</b><span>${val.toFixed(1)} ${unit} · ${Math.round(pct)}% del objetivo${extra}</span></div><div class="bar"><div class="fill ${cls}" style="width:${pct}%"></div></div></div>`;
+}
+
+function analyze(){
+ const t=sumCurrent(), kcal=t.e, kj=kcal*4.184;
+ const goal=document.getElementById("goal").value;
+ const weights=goalPresets[goal].weight;
+
+ let scoreParts=[];
+ const checks=[["p",30,1],["f",8,1],["ca",300,1],["fe",5,1],["mg",120,1],["k",1200,1],["zn",4,1],["lut",6,1],["zea",1,1],["vc",45,1]];
+ checks.forEach(x=>{
+   let w=weights[x[0]]||1;
+   scoreParts.push(Math.min(100,t[x[0]]/x[1]*100)*w);
+ });
+ // aminoácidos pesados en muscular
+ if(goal==="Mantenimiento muscular"){
+   Object.keys(aa).forEach(k=>scoreParts.push(Math.min(100,t[k]/aaTargets[k]*100)*1.2));
+ }
+ const score=Math.round(scoreParts.reduce((a,b)=>a+b,0)/scoreParts.length);
+ const scoreEl=document.getElementById("score");
+ scoreEl.textContent=score+"/100";
+ scoreEl.className="score "+(score<55?"low":score<80?"warn":"");
+
+ document.getElementById("summary").innerHTML=`<b>${kcal.toFixed(0)} kcal</b> · ${kj.toFixed(0)} kJ · ${t.p.toFixed(1)} g proteína · ${t.f.toFixed(1)} g fibra · ${t.c.toFixed(1)} g carbohidratos · ${t.na.toFixed(0)} mg sodio`;
+
+ document.getElementById("macros").innerHTML=
+   metric("Energía",kcal,650,"kcal")+metric("Proteína",t.p,30,"g")+metric("Fibra",t.f,8,"g")+metric("Carbohidratos",t.c,80,"g")+metric("Sodio",t.na,760,"mg");
+ document.getElementById("minerals").innerHTML=
+   metric("Calcio",t.ca,300,"mg")+metric("Hierro",t.fe,5,"mg")+metric("Magnesio",t.mg,120,"mg")+metric("Potasio",t.k,1200,"mg")+metric("Zinc",t.zn,4,"mg");
+ document.getElementById("markers").innerHTML=
+   metric("Luteína",t.lut,6,"mg")+metric("Zeaxantina",t.zea,1,"mg")+metric("Vitamina C",t.vc,45,"mg");
+
+ let ah="";
+ Object.keys(aa).forEach(k=>ah+=metric(aa[k],t[k],aaTargets[k],"mg"));
+ document.getElementById("amino").innerHTML=ah;
+
+ // Saciedad
+ let totalWeight=currentQuantities.reduce((a,b)=>a+(+b||0),0);
+ let satScore=(t.p*1.8+t.f*3+Math.min(t.c,100)*.15+Math.min(totalWeight,700)*.03);
+ let sat=Math.min(100,Math.round(satScore));
+ let satLabel=sat>75?"Alta":sat>52?"Moderada":"Baja";
+ document.getElementById("satiety").innerHTML=
+   `<div class="metric"><div class="metric-top"><b>Saciedad estimada</b><span>${sat}/100 · ${satLabel}</span></div><div class="bar"><div class="fill" style="width:${sat}%"></div></div></div>
+    <p style="font-size:12.5px;color:#5d6a63">Peso de la comida: <b>${totalWeight.toFixed(0)} g</b>. Estimación combinada de volumen, proteína, fibra y energía. No predice la sensación individual.</p>`;
+
+ // IA de la comida (considera el día previo)
+ let dayT=sumDay();
+ let remaining={};NUT_KEYS.forEach(k=>remaining[k]=dailyTargets[k]-dayT[k]);
+ let sug=[];
+ // priorizar lo que falta según el objetivo
+ let missingList=[["f","Fibra","🌱"],["ca","Calcio","🦴"],["mg","Magnesio","⚙️"],["k","Potasio","🍌"],["zn","Zinc","🛡️"],["fe","Hierro","🩸"],["lut","Luteína","🥬"],["zea","Zeaxantina","🫑"],["vc","Vitamina C","🍊"],["p","Proteína","🥩"]];
+ missingList.forEach(x=>{
+   let k=x[0];
+   if(remaining[k]>0 && t[k]<remaining[k]*0.6){
+     sug.push(`${x[2]} <b>${x[1]}</b>: aún falta para el día. Esta comida aporta ${t[k].toFixed(1)} ${unitOf(k)}; conviene aumentar.`);
+   }
+ });
+ // excesos detectados
+ let overList=[["na","Sodio"],["e","Energía"],["p","Proteína"],["c","Carbohidratos"]];
+ overList.forEach(x=>{
+   let k=x[0];
+   if(dayT[k]+t[k]>dailyTargets[k]*1.15){
+     sug.push(`⚠️ <b>${x[1]}</b>: al sumar esta comida se superaría el objetivo diario. Considera reducir la porción.`);
+   }
+ });
+ if(!sug.length)sug.push("🟢 Esta comida se ajusta bien al balance del día. Cobertura razonable sin excesos detectados.");
+ document.getElementById("ai").innerHTML="🤖 <b>NutriIA — análisis de esta comida</b><br>"+sug.map(s=>`<div class="suggestion">${s}</div>`).join("");
+
+ renderDay();
+}
+
+function unitOf(k){
+ const u={e:"kcal",p:"g",f:"g",c:"g",ca:"mg",fe:"mg",mg:"mg",k:"mg",zn:"mg",na:"mg",lut:"mg",zea:"mg",vc:"mg"};
+ return u[k]||"mg";
+}
+
+/* === Agregar comida al día === */
+function addMeal(){
+  const t=sumCurrent();
+  if(t.e<5){toast("Agrega al menos un alimento antes de guardar la comida.");return;}
+  const kcal=t.e;
+  const name=mealSlots[activeSlot].name;
+  meals.push({slot:activeSlot,name, kcal:kcal, sum:Object.assign({},t)});
+  currentQuantities=foods.map(()=>0);
+  persistMeals();
+  renderFoods();
+  renderMeals();
+  renderDay();
+  renderRecipes();
+  analyze();
+}
+
+function removeMeal(i){meals.splice(i,1);persistMeals();renderMeals();renderDay();renderRecipes();}
+
+/* === Render del día === */
+function renderDay(){
+ const dayT=sumDay();
+ const kcal=dayT.e;
+ const goalKcal=dailyTargets.e;
+ const pct=Math.min(100,kcal/goalKcal*100);
+ const fillEl=document.getElementById("dayfill");
+ fillEl.style.width=pct+"%";
+ fillEl.style.background = pct>115 ? "#b04a4a" : pct>95 ? "#29965d" : pct<55 ? "#c96b58" : "#d69b2d";
+
+ let count=meals.length;
+ document.getElementById("daystats").innerHTML=
+   `<b>${kcal.toFixed(0)} kcal</b> de ${goalKcal} · ${dayT.p.toFixed(0)} g proteína · ${dayT.f.toFixed(0)} g fibra · ${meals.length} comida(s)`;
+
+ // Lista de comidas
+ let listEl=document.getElementById("meallist");
+ if(!meals.length){
+   listEl.innerHTML=`<div class="notice">Todavía sin comidas. Arma y agrega la primera abajo.</div>`;
+ }else{
+   listEl.innerHTML=meals.map((m,i)=>
+     `<div class="mealitem"><span><span class="name">${m.name}</span> · <span class="kcal">${m.kcal.toFixed(0)} kcal</span></span><button onclick="removeMeal(${i})">Eliminar</button></div>`
+   ).join("");
+ }
+
+ // Balance del día con badges
+ let balanceEl=document.getElementById("daybalance");
+ if(!meals.length){
+   balanceEl.innerHTML=`<small>Aún sin comidas registradas.</small>`;
+ }else{
+   let rows=[
+     metricDay("Energía",dayT.e,dailyTargets.e,"kcal"),
+     metricDay("Proteína",dayT.p,dailyTargets.p,"g"),
+     metricDay("Fibra",dayT.f,dailyTargets.f,"g"),
+     metricDay("Calcio",dayT.ca,dailyTargets.ca,"mg"),
+     metricDay("Hierro",dayT.fe,dailyTargets.fe,"mg"),
+     metricDay("Magnesio",dayT.mg,dailyTargets.mg,"mg"),
+     metricDay("Potasio",dayT.k,dailyTargets.k,"mg"),
+     metricDay("Zinc",dayT.zn,dailyTargets.zn,"mg"),
+     metricDay("Sodio",dayT.na,dailyTargets.na,"mg"),
+     metricDay("Luteína",dayT.lut,dailyTargets.lut,"mg"),
+     metricDay("Zeaxantina",dayT.zea,dailyTargets.zea,"mg"),
+     metricDay("Vitamina C",dayT.vc,dailyTargets.vc,"mg")
+   ].join("");
+    let badges=[];
+    [["e","Energía"],["p","Proteína"],["f","Fibra"],["ca","Calcio"],["fe","Hierro"],["mg","Magnesio"],["k","Potasio"],["zn","Zinc"],["na","Sodio"],["lut","Luteína"],["zea","Zeaxantina"],["vc","Vitamina C"]].forEach(x=>{
+      let k=x[0],v=dayT[k],tg=dailyTargets[k];
+      let isLimit=LIMIT_NUTRIENTS.has(k);
+      let st= isLimit?statusLimit(v,tg):statusOf(v,tg);
+      let lbl;
+      if(isLimit){
+        lbl = st==="over"?`Exceso ${x[1]}`: st==="warn"?`Cerca del límite ${x[1]}`:`OK ${x[1]}`;
+      }else{
+        lbl = st==="low"?`Falta ${x[1]}`: st==="warn"?`Bajo ${x[1]}`: st==="over"?`Exceso ${x[1]}`:`OK ${x[1]}`;
+      }
+      badges.push(`<div class="badge ${st}">${lbl} · ${Math.round(v/tg*100)}%</div>`);
+    });
+   balanceEl.innerHTML=`${rows}<div class="badges">${badges.join("")}</div>`;
+ }
+
+ // IA del día: prioridades para la siguiente comida
+ let aiEl=document.getElementById("dayai");
+ if(!meals.length){
+   aiEl.innerHTML=`<small>Registra comidas para que NutriIA proponga qué priorizar.</small>`;
+ }else{
+   const goal=document.getElementById("goal").value;
+   const weights=goalPresets[goal].weight;
+   let remaining={};NUT_KEYS.forEach(k=>remaining[k]=dailyTargets[k]-dayT[k]);
+
+    let falta=[],exceso=[];
+    let considered=[["e","Energía"],["p","Proteína"],["f","Fibra"],["ca","Calcio"],["fe","Hierro"],["mg","Magnesio"],["k","Potasio"],["zn","Zinc"],["na","Sodio"],["lut","Luteína"],["zea","Zeaxantina"],["vc","Vitamina C"]];
+    considered.forEach(x=>{
+      let k=x[0],v=dayT[k],tg=dailyTargets[k];
+      let r=v/tg;
+      let w=weights[k]||1;
+      let isLimit=LIMIT_NUTRIENTS.has(k);
+      if(isLimit){
+        // nutriente a limitar: solo importa el exceso, no se prioriza
+        if(r>1.0) exceso.push({k:k,name:x[1],r:r});
+      }else{
+        if(r<0.8) falta.push({k:k,name:x[1],r:r,priority:(1-r)*w,w:w});
+        if(r>1.25) exceso.push({k:k,name:x[1],r:r});
+      }
+    });
+   // aminoácidos
+   Object.keys(aa).forEach(k=>{
+     let r=dayT[k]/aaTargets[k];
+     if(r<0.8) falta.push({k:k,name:aa[k],r:r,priority:(1-r)*1,w:1,aa:true});
+   });
+   falta.sort((a,b)=>b.priority-a.priority);
+
+   let html="🤖 <b>NutriIA — prioridades para la siguiente comida</b><br>";
+   if(exceso.length){
+     html+=`<div class="suggestion over"><b>Limitar:</b> ${exceso.map(x=>`${x.name} (${Math.round(x.r*100)}%)`).join(", ")}. El día ya va por encima en estos indicadores.</div>`;
+   }
+   if(falta.length){
+     let top=falta.slice(0,4);
+     html+=`<div class="suggestion"><b>Priorizar:</b> ${top.map(x=>`${x.name} (cubierto ${Math.round(x.r*100)}%)`).join(", ")}.</div>`;
+     // sugerencias concretas según nutrientes faltantes
+     let tips=[];
+     if(falta.some(x=>x.k==="f"))tips.push("🌱 fibra → más vegetales, fruta, legumbres o cereal integral");
+     if(falta.some(x=>x.k==="ca"))tips.push("🦴 calcio → yogur, hojas verdes o una fuente láctea");
+     if(falta.some(x=>x.k==="mg"))tips.push("⚙️ magnesio → hojas verdes, semillas o frutos secos");
+     if(falta.some(x=>x.k==="k"))tips.push("🍌 potasio → banano, tomate, tubérculos o más vegetales");
+     if(falta.some(x=>x.k==="lut"))tips.push("🥬 luteína → espinaca o acelga");
+     if(falta.some(x=>x.k==="zea"))tips.push("🫑 zeaxantina → pimentón amarillo o huevo");
+     if(falta.some(x=>x.k==="vc"))tips.push("🍊 vitamina C → pimentón, naranja o tomate");
+     if(falta.some(x=>x.k==="zn"))tips.push("🛡️ zinc → pollo, huevo, semillas o legumbres");
+     if(falta.some(x=>x.k==="fe"))tips.push("🩸 hierro → legumbres, huevo o carnes");
+     if(falta.some(x=>x.k==="p"))tips.push("🥩 proteína → huevo, pollo, legumbres o yogur");
+     if(falta.some(x=>x.aa))tips.push("🧬 aminoácidos → combinar legumbres + cereal o proteína completa");
+     if(tips.length)html+=`<div class="suggestion"><b>De lo que tienes, podrías:</b><br>• ${tips.join("<br>• ")}</div>`;
+   }else{
+     html+=`<div class="suggestion">🟢 El balance del día está bien cubierto. El siguiente paso es optimizar diversidad, distribución horaria y saciedad.</div>`;
+   }
+   // nota de presupuesto
+   let kcalLeft=dailyTargets.e-dayT.e;
+   html+=`<div class="notice">Presupuesto restante aproximado: ${kcalLeft.toFixed(0)} kcal, ${(dailyTargets.p-dayT.p).toFixed(0)} g proteína, ${(dailyTargets.f-dayT.f).toFixed(0)} g fibra. La recomendación no sustituye la valoración individual.</div>`;
+   aiEl.innerHTML=html;
+ }
+}
+
+/* === Ingredientes personalizados === */
+function addCustomFood(){
+  let name=(document.getElementById("newName").value||"").trim();
+  if(!name){toast("Ponle nombre al ingrediente.");return;}
+  let f={name};
+  FOOD_FIELDS.slice(1).forEach(k=>{
+    let v=parseFloat(document.getElementById("new_"+k).value);
+    f[k]=isNaN(v)?0:v;
+  });
+  // aminoácidos y luteína/zea se asumen 0 para alimentos personalizados
+  AA_KEYS.concat(["lut","zea"]).forEach(k=>f[k]=0);
+  customFoods.push(f);
+  persistFoods();
+  currentQuantities=foods.map(()=>0);
+  document.getElementById("newName").value="";
+  FOOD_FIELDS.slice(1).forEach(k=>document.getElementById("new_"+k).value="");
+  renderFoods();
+  renderCustomList();
+  toast("Ingrediente agregado: "+name);
+}
+function removeCustomFood(i){
+  customFoods.splice(i,1);
+  persistFoods();
+  currentQuantities=foods.map(()=>0);
+  renderFoods();
+  renderCustomList();
+}
+function renderCustomList(){
+  let el=document.getElementById("customlist");
+  if(!customFoods.length){el.innerHTML=`<div class="nodata">Aún sin ingredientes propios. La base inicial ya está disponible.</div>`;return;}
+  el.innerHTML=customFoods.map((f,i)=>`
+    <div class="customrow">
+      <span class="nm">${f.name}</span>
+      <span class="lbl">${f.e.toFixed(0)}</span>
+      <span class="lbl">${f.p}</span>
+      <span class="lbl">${f.c}</span>
+      <span class="lbl">${f.f}</span>
+      <span class="lbl">${f.ca}</span>
+      <span class="lbl">${f.fe}</span>
+      <span class="lbl">${f.mg}</span>
+      <span class="lbl">${f.k}</span>
+      <span class="lbl">${f.zn}</span>
+      <span class="lbl">${f.na}</span>
+      <span class="lbl">${f.vc}</span>
+      <button onclick="removeCustomFood(${i})">×</button>
+    </div>`).join("");
+}
+
+/* === Recetas === */
+/* Calcula el perfil nutricional de un conjunto de items [{i:idx,q:gramos}] */
+function sumItems(items){
+  let t={};NUT_KEYS.forEach(k=>t[k]=0);
+  items.forEach(it=>{
+    let f=foods[it.i];if(!f)return;
+    NUT_KEYS.forEach(k=>t[k]+=(f[k]||0)*it.q/100);
+  });
+  return t;
+}
+function scoreOfSum(t,dayT){
+  const goal=document.getElementById("goal").value;
+  const weights=goalPresets[goal].weight;
+  let parts=[],checks=[["p",30],["f",8],["ca",300],["fe",5],["mg",120],["k",1200],["zn",4],["lut",6],["zea",1],["vc",45]];
+  checks.forEach(x=>{
+    let need = Math.max(0, dailyTargets[x[0]] - (dayT[x[0]]||0));
+    let val = t[x[0]]||0;
+    let ref = Math.min(x[1], need>0? need: x[1]);
+    let w=weights[x[0]]||1;
+    parts.push(Math.min(100, val/ref*100)*w);
+  });
+  if(goal==="Mantenimiento muscular"){
+    Object.keys(aa).forEach(k=>parts.push(Math.min(100,(t[k]||0)/aaTargets[k]*100)*1.2));
+  }
+  return Math.round(parts.reduce((a,b)=>a+b,0)/parts.length);
+}
+
+/* Guarda la comida en construcción como receta nombrada */
+function saveCurrentAsRecipe(){
+  let items=[];
+  currentQuantities.forEach((q,i)=>{if(q>0)items.push({i,q});});
+  if(!items.length){toast("Arma una comida con al menos un alimento antes de guardar la receta.");return;}
+  openNameDialog("Nombre de la receta:").then(name=>{
+    if(!name||!name.trim())return;
+    let sum=sumItems(items);
+    recipes.push({name:name.trim(), items, sum, kcal:sum.e});
+    persistRecipes();
+    renderRecipes();
+    toast("Receta guardada: "+name.trim());
+  });
+}
+
+/* Carga una receta en el panel de construcción (para verla/editarla/agregarla al día) */
+function loadRecipe(i){
+  let r=recipes[i];
+  currentQuantities=foods.map(()=>0);
+  r.items.forEach(it=>{if(foods[it.i])currentQuantities[it.i]=it.q;});
+  renderFoods();
+  analyze();
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+function deleteRecipe(i){recipes.splice(i,1);persistRecipes();renderRecipes();toast("Receta eliminada");}
+function addRecipeToDay(i){
+  let r=recipes[i];
+  let sum=r.sum;
+  meals.push({slot:activeSlot,name:r.name, kcal:r.kcal, sum:Object.assign({},sum)});
+  persistMeals();
+  renderMeals();
+  renderDay();
+  renderRecipes();
+  analyze();
+}
+
+/* === Motor de sugerencias ===
+   Heurística: parte de combinaciones de 2-4 alimentos que cubran lo que falta hoy,
+   puntuando por cobertura de carencias + saciedad + diversidad, sin exceder energía. */
+function suggestRecipes(){
+  let el=document.getElementById("suggested");
+  let dayT=sumDay();
+  let kcalLeft=Math.max(0, dailyTargets.e - dayT.e);
+  if(kcalLeft<80){el.innerHTML=`<div class="nodata">El día ya está cerca del objetivo de energía (${Math.round(dayT.e)} kcal). No conviene sugerir recetas ahora.</div>`;return;}
+
+  // nutrientes a priorizar (los que faltan, no de límite)
+  const goal=document.getElementById("goal").value;
+  const weights=goalPresets[goal].weight;
+  let falta=[];
+  Object.keys(dailyTargets).forEach(k=>{
+    if(LIMIT_NUTRIENTS.has(k))return;
+    let r=dayT[k]/dailyTargets[k];
+    if(r<0.8) falta.push({k, w:weights[k]||1, r});
+  });
+  // aminoácidos
+  Object.keys(aa).forEach(k=>{let r=(dayT[k]||0)/aaTargets[k]; if(r<0.8)falta.push({k,w:1.2,r,aa:true});});
+  if(!falta.length){
+    el.innerHTML=`<div class="nodata">No hay carencias prioritarias hoy. Buen momento para guardar lo que comiste como receta.</div>`;
+    return;
+  }
+
+  // candidatos: alimentos que aportan algo de lo que falta
+  let candidates=foods.map((f,i)=>({i,f,qty:80})).filter(x=>{
+    return falta.some(n=> (x.f[n.k]||0) > 0);
+  });
+  // generar combinaciones de 2-4 alimentos
+  let combos=[];
+  function combine(start,acc){
+    if(acc.length>=2 && acc.length<=4){
+      combos.push(acc.slice());
+    }
+    if(acc.length>=4)return;
+    for(let j=start;j<candidates.length;j++){
+      acc.push(candidates[j]);
+      combine(j+1,acc);
+      acc.pop();
+    }
+  }
+  combine(0,[]);
+  // limitar a 4000 combos para no colgar
+  if(combos.length>4000)combos=combos.slice(0,4000);
+
+  // puntuar cada combo
+  let scored=combos.map(c=>{
+    let items=c.map(x=>({i:x.i,q:x.qty}));
+    let s=sumItems(items);
+    // penalizar exceso de energía
+    if(s.e>kcalLeft*1.3)return null;
+    let cover=0;
+    falta.forEach(n=>{
+      let v=s[n.k]||0;
+      let need=Math.max(0, dailyTargets[n.k]-dayT[n.k]);
+      if(n.aa)need=Math.max(0, aaTargets[n.k]-(dayT[n.k]||0));
+      cover += Math.min(1, need>0? v/need :0) * n.w;
+    });
+    let div=items.length;
+    let satScore=(s.p||0)*1.8+(s.f||0)*3;
+    let kcalPenalty = s.e>kcalLeft? (s.e-kcalLeft)/kcalLeft*0.5 :0;
+    let score=cover*10 + div*0.5 + satScore*0.05 - kcalPenalty;
+    return {items,score,s};
+  }).filter(Boolean);
+  scored.sort((a,b)=>b.score-a.score);
+  // deduplica por conjunto de índices
+  let seen=new Set(),top=[];
+  for(let c of scored){
+    let key=c.items.map(x=>x.i).sort().join(",");
+    if(seen.has(key))continue;
+    seen.add(key);
+    top.push(c);
+    if(top.length>=4)break;
+  }
+  if(!top.length){el.innerHTML=`<div class="nodata">No se encontró una buena combinación con los ingredientes actuales.</div>`;return;}
+  el.innerHTML=`<div style="font-size:12px;color:#627168;margin-bottom:8px">Pensado para cubrir lo que falta hoy (~${Math.round(kcalLeft)} kcal restantes):</div>`+
+    top.map(c=>{
+      let names=c.items.map(x=>`${foods[x.i].name} (${x.q}g)`).join(" · ");
+      let sc=scoreOfSum(c.s,dayT);
+      let savingLabel=c.items.map(x=>`${x.i}:${x.q}`).join(",");
+      return `<div class="recipeitem suggestionrow">
+        <div class="rhead"><span class="rname">${names}</span><span class="rscore">${sc}/100</span></div>
+        <div class="ring">${Math.round(c.s.e)} kcal · ${(c.s.p||0).toFixed(1)} g prot · ${(c.s.f||0).toFixed(1)} g fibra · ${(c.s.ca||0).toFixed(0)} mg Ca · ${(c.s.k||0).toFixed(0)} mg K</div>
+        <div class="raction">
+          <button onclick="loadSuggested('${savingLabel}')">Cargar y editar</button>
+          <button onclick="saveSuggested('${savingLabel}', ${sc})">Guardar receta</button>
+          <button onclick="addSuggestedToDay('${savingLabel}')">Agregar al día</button>
+        </div>
+      </div>`;
+    }).join("");
+}
+function parseItems(label){return label.split(",").map(p=>{let [i,q]=p.split(":");return {i:+i,q:+q};});}
+function loadSuggested(label){currentQuantities=foods.map(()=>0);parseItems(label).forEach(it=>{currentQuantities[it.i]=it.q;});renderFoods();analyze();window.scrollTo({top:0,behavior:"smooth"});}
+function saveSuggested(label,sc){
+  let items=parseItems(label);
+  openNameDialog("Nombre de la receta:").then(name=>{
+    if(!name||!name.trim())return;
+    let sum=sumItems(items);
+    recipes.push({name:name.trim(), items, sum, kcal:sum.e});
+    persistRecipes();
+    renderRecipes();
+    toast("Receta guardada: "+name.trim());
+  });
+}
+function addSuggestedToDay(label){
+  let items=parseItems(label);
+  let sum=sumItems(items);
+  let name=items.map(x=>foods[x.i].name).slice(0,3).join(", ")+(items.length>3?"…":"");
+  meals.push({slot:activeSlot,name, kcal:sum.e, sum:Object.assign({},sum)});
+  persistMeals();
+  renderMeals();
+  renderDay();
+  renderRecipes();
+  analyze();
+}
+
+function renderRecipes(){
+  let el=document.getElementById("savedrecipes");
+  if(!recipes.length){el.innerHTML=`<div class="nodata">Aún no has guardado recetas.</div>`;return;}
+  el.innerHTML=recipes.map((r,i)=>{
+    let names=r.items.map(it=>`${foods[it.i]?foods[it.i].name:'?'} (${it.q}g)`).join(" · ");
+    let sc=scoreOfSum(r.sum,sumDay());
+    return `<div class="recipeitem">
+      <div class="rhead"><span class="rname">${r.name}</span><span class="rscore">${sc}/100</span></div>
+      <div class="ring">${names}</div>
+      <div class="ring">${Math.round(r.kcal)} kcal · ${r.sum.p.toFixed(1)} g prot · ${r.sum.f.toFixed(1)} g fibra · ${r.sum.ca.toFixed(0)} mg Ca · ${r.sum.k.toFixed(0)} mg K</div>
+      <div class="raction">
+        <button onclick="loadRecipe(${i})">Cargar</button>
+        <button onclick="addRecipeToDay(${i})">Agregar al día</button>
+        <button class="dl" onclick="deleteRecipe(${i})">Eliminar</button>
+      </div>
+    </div>`;
+  }).join("");
+}
+
+/* Init */
+renderMeals();
+renderFoods();
+renderCustomList();
+renderRecipes();
+renderDay();
+</script>
+</body>
+</html>

@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NutriIA v5 — Ingredientes locales, recetas IA y metas por comida</title>
+<link rel="stylesheet" href="src/ui/styles.css">
+</head>
+<body>
+<header>
+  <div class="logo">NutriIA</div>
+  <div class="tag">Ingredientes locales · recetas IA · metas por comida</div>
+  <div style="display:flex;align-items:center;gap:15px">
+    <button onclick="openProfileModal()" style="background:#1f5e3f;color:#fff;border:none;padding:6px 12px;border-radius:6px;cursor:pointer;font-weight:700">👤 Mi Perfil</button>
+    <div>
+      <label style="font-size:11px;opacity:.7;display:block;margin-bottom:3px">Región</label>
+      <select id="regionSel" onchange="changeRegion(this.value)"></select>
+      <span id="geoBadge" style="display:none;font-size:10.5px;background:#2d6b4e;padding:2px 7px;border-radius:8px;margin-left:6px">auto</span>
+    </div>
+  </div>
+</header>
+<main>
+<section class="hero">
+<h1>Tus ingredientes locales, recetas con IA, mínimo necesario por comida.</h1>
+<p>NutriIA adapta la base de ingredientes a tu región, sugiere recetas que cubren lo mínimo de cada ingesta (Desayuno 25% · Almuerzo 40% · Cena 35%) y evalúa si las ingestas sugeridas cumplen los objetivos del día. Todo persiste en SQLite.</p>
+</section>
+
+<div class="daybar">
+  <h2>📅 Hoy</h2>
+  <div class="barwrap"><div class="bar"><div class="fill" id="dayfill" style="width:0%;background:#29965d"></div></div></div>
+  <div class="stats" id="daystats">Aún no has registrado comidas.</div>
+</div>
+
+<div class="grid">
+<section>
+  <div class="card">
+    <h2>🍽️ Comidas del día</h2>
+    <div class="meallist" id="meallist"><div class="notice">Todavía sin comidas. Arma o sugiere una receta y agrégala.</div></div>
+  </div>
+
+  <div class="card">
+    <h2>🔍 Buscar ingrediente</h2>
+    <div class="searchwrap">
+      <input id="searchBox" type="text" placeholder="Escribe: espinaca, dátiles, quinoa…" oninput="onSearchInput(this.value)" onkeydown="onSearchKey(event)" autocomplete="off">
+      <div class="autocomplete" id="autocomplete" style="display:none"></div>
+    </div>
+    <div class="notice" id="searchHint">Escribe para buscar en la base local. Si no aparece, puedes buscarlo en Open Food Facts (internet) o agregarlo a mano abajo.</div>
+  </div>
+
+  <div class="card">
+    <h2>🥗 Construir comida</h2>
+    <div class="meals" id="meals"></div>
+    <div id="foods"></div>
+    <div class="row">
+      <div><small>Objetivo del día</small><select id="goal" class="select"><option>Salud sistémica</option><option>Salud ocular</option><option>Mantenimiento muscular</option><option>Salud cardiovascular</option></select></div>
+      <div><small>Saciedad deseada</small><select id="sat" class="select"><option>Normal</option><option>Alta</option><option>Ligera</option></select></div>
+    </div>
+    <div class="row" style="margin-top:6px;gap:6px">
+      <button class="analyze" onclick="analyze()" style="flex:1">Analizar comida</button>
+      <button class="analyze" onclick="autoBalanceMeal()" style="flex:1;background:#31845f" title="Ajusta las cantidades de los ingredientes actuales para cumplir las metas de la comida">⚖️ Auto-equilibrar</button>
+    </div>
+    <button class="analyze" style="background:#2d6b4e;margin-top:6px" onclick="addMeal()">➕ Agregar al día</button>
+    <button class="analyze" style="background:#1f5e3f;margin-top:6px" onclick="saveCurrentAsRecipe()">💾 Guardar como receta</button>
+  </div>
+
+  <div class="card">
+    <h2>🥕 Mis ingredientes</h2>
+    <div class="notice">Base inicial + ingredientes típicos de tu región + los que agregues. Se guardan en SQLite.</div>
+    <div id="customlist"></div>
+    <h3>Agregar nuevo ingrediente (manual)</h3>
+    <div class="ingredientform">
+      <input id="newName" placeholder="Nombre" class="nmbig">
+      <input id="new_e" type="number" placeholder="kcal" title="kcal/100g">
+      <input id="new_p" type="number" placeholder="prot" title="proteína g/100g">
+      <input id="new_c" type="number" placeholder="carb" title="carbohidratos g/100g">
+      <input id="new_f" type="number" placeholder="fib" title="fibra g/100g">
+      <input id="new_ca" type="number" placeholder="Ca" title="calcio mg/100g">
+      <input id="new_fe" type="number" placeholder="Fe" title="hierro mg/100g">
+      <input id="new_mg" type="number" placeholder="Mg" title="magnesio mg/100g">
+      <input id="new_k" type="number" placeholder="K" title="potasio mg/100g">
+      <input id="new_zn" type="number" placeholder="Zn" title="zinc mg/100g">
+      <input id="new_na" type="number" placeholder="Na" title="sodio mg/100g">
+      <input id="new_vc" type="number" placeholder="vitC" title="vit. C mg/100g">
+      <span></span>
+    </div>
+    <div class="legend">
+      <span class="nm">Por 100 g:</span>
+      <span>E</span><span>Prot</span><span>Carb</span><span>Fibra</span><span>Ca</span><span>Fe</span><span>Mg</span><span>K</span><span>Zn</span><span>Na</span><span>VitC</span><span></span>
+    </div>
+    <button class="subbtn" onclick="addCustomFood()">＋ Agregar ingrediente</button>
+    <div class="row" style="margin-top:8px">
+      <button class="subbtn" style="background:#1f5e3f" onclick="exportSQLite()">⬇ Exportar .sqlite</button>
+      <label class="subbtn" style="background:#1f5e3f;text-align:center;cursor:pointer">⬆ Importar .sqlite<input type="file" accept=".sqlite,.db,application/x-sqlite3" style="display:none" onchange="importSQLite(this.files[0])"></label>
+    </div>
+    <div class="notice">La base es SQLite real (via sql.js/WASM, persistida en IndexedDB). El esquema es portable a Flutter (sqflite).</div>
+  </div>
+
+  <div class="card">
+    <h2>⚖️ Saciedad estimada de esta comida</h2>
+    <div id="satiety"><small>Analiza la comida para estimar si el volumen y la composición podrían resultar saciantes.</small></div>
+  </div>
+</section>
+
+<section>
+  <div class="card">
+    <h2>📊 Resultado de esta comida</h2>
+    <div class="score" id="score">—</div>
+    <div id="summary"><small>Agrega alimentos y pulsa "Analizar esta comida".</small></div>
+    <div class="section"><h2>🎯 Meta de esta comida</h2><div id="mealgoal"></div></div>
+    <div class="section"><h2>⚡ Energía y macronutrientes</h2><div id="macros"></div></div>
+    <div class="section"><h2>🧂 Minerales</h2><div id="minerals"></div></div>
+    <div class="section"><h2>🧬 Aminoácidos esenciales</h2><div id="amino"></div></div>
+    <div class="section"><h2>🌿 Marcadores clave</h2><div id="markers"></div></div>
+    <div class="ai" id="ai">🤖 <b>NutriIA</b><br>La recomendación final debe considerar energía, proteína, fibra, minerales, diversidad, saciedad y el objetivo elegido.</div>
+  </div>
+
+  <div class="card">
+    <h2>📋 Balance del día</h2>
+    <div id="daybalance"><small>Aún sin comidas registradas.</small></div>
+    <div class="section"><h2>🤖 Prioridades para la siguiente comida</h2><div id="dayai"><small>Registra comidas para que NutriIA proponga qué priorizar.</small></div></div>
+  </div>
+
+  <div class="card">
+    <h2>🥫 Mi alacena</h2>
+    <div class="notice">Marca qué ingredientes tienes disponibles. Las recetas sugeridas usarán solo estos.</div>
+    <div id="pantrylist" style="max-height:280px;overflow:auto;border:1px solid #e6ece8;border-radius:9px;padding:8px"></div>
+    <div class="row" style="margin-top:8px">
+      <button class="subbtn" style="background:#5d6a63" onclick="pantrySelectAll(true)">Marcar todo</button>
+      <button class="subbtn" style="background:#5d6a63" onclick="pantrySelectAll(false)">Desmarcar todo</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>🍲 Recetas</h2>
+    <div class="notice">Sugerencias con IA local a partir de tu alacena, orientadas a la fracción mínima de cada comida.</div>
+    <div class="row" style="margin-bottom:8px">
+      <button class="subbtn" onclick="suggestRecipes()">🤖 Sugerir para <span id="activeSlotName">Desayuno</span></button>
+      <button class="subbtn" style="background:#1f5e3f" onclick="suggestFullDay()">📅 Menú del día completo</button>
+    </div>
+    <div id="suggested"></div>
+    <h3>Recetas guardadas</h3>
+    <div id="savedrecipes"><div class="nodata">Aún no has guardado recetas.</div></div>
+  </div>
+</section>
+</div>
+</main>
+
+<div class="modal" id="namemodal">
+  <div class="modalbox">
+    <h3 id="namemodaltitle">Nombre:</h3>
+    <input id="namemodalinput" type="text" onkeydown="if(event.key==='Enter')closeNameDialog(true)">
+    <div class="modalrow">
+      <button class="cancel" onclick="closeNameDialog(false)">Cancelar</button>
+      <button class="ok" onclick="closeNameDialog(true)">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="profilemodal">
+  <div class="modalbox">
+    <h3 style="margin:0 0 12px 0;color:#1f5e3f">👤 Mi Perfil</h3>
+    <p style="font-size:12px;color:#5d6a63;margin-bottom:12px">Calcula tus requerimientos diarios exactos.</p>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px">
+      <div><label style="font-size:11px;display:block">Edad</label><input type="number" id="prof_age" value="30" style="width:100%"></div>
+      <div><label style="font-size:11px;display:block">Sexo</label><select id="prof_gender" style="width:100%"><option value="M">Hombre</option><option value="F">Mujer</option></select></div>
+      <div><label style="font-size:11px;display:block">Peso (kg)</label><input type="number" id="prof_weight" value="70" style="width:100%"></div>
+      <div><label style="font-size:11px;display:block">Altura (cm)</label><input type="number" id="prof_height" value="170" style="width:100%"></div>
+    </div>
+    <div style="margin-bottom:8px">
+      <label style="font-size:11px;display:block">Actividad Física</label>
+      <select id="prof_activity" style="width:100%"><option>Sedentario</option><option>Ligero</option><option>Moderado</option><option>Muy Activo</option></select>
+    </div>
+    <div style="margin-bottom:8px">
+      <label style="font-size:11px;display:block">Meta de Peso</label>
+      <select id="prof_goal" style="width:100%"><option>Mantener</option><option>Perder</option><option>Ganar</option></select>
+    </div>
+    <div style="margin-bottom:16px">
+      <label style="font-size:11px;display:block">Estado de Salud</label>
+      <select id="prof_health" style="width:100%"><option>General / Sano</option><option>Hipertensión</option><option>Diabetes</option></select>
+    </div>
+    <div class="modalrow">
+      <button class="cancel" onclick="document.getElementById('profilemodal').classList.remove('open')">Cancelar</button>
+      <button class="ok" onclick="saveProfile()">Guardar Perfil</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<!-- Inicializar globals vacíos para evitar TypeError en destructuración -->
+<script>window.NutriConfig = {}; window.NutriAnalyzer = {}; window.NutriRecipes = {}; window.NutriDB = {}; window.baseFoods = []; window.regionalFoods = {}; window.countryToRegion = {};</script>
+
+<!-- Módulos: orden importa (data → db → core → ui). Sin defer porque están al final del body. -->
+<script src="src/data/config.js"></script>
+<script src="src/data/foods.js"></script>
+<script src="src/data/regions.js"></script>
+<script src="src/db/sqlite.js"></script>
+<script src="src/core/analyzer.js"></script>
+<script src="src/core/recipes.js"></script>
+<script src="src/ui/app.js"></script>
+</body>
+</html>
